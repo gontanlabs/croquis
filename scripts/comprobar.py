@@ -4,18 +4,29 @@
     python scripts/comprobar.py --rapido   solo lo rápido (antes de cada commit)
 
 Detecta solo lo que hay en el repo (package.json, tests de Python, Gradle). Lo propio del proyecto va en PROPIAS.
+Sin --rapido pasa también gitleaks por todo el historial, con la misma versión que la CI: lo que la CI rechazaría se
+ve antes de subir (2026-11-29: ocho commits del panel en rojo por un falso positivo que aquí no se veía).
 Sale con 0 si todo está en verde y con 1 si algo falla.
+
+Este fichero es la plantilla común (herramientas/plantilla/repo/scripts/comprobar.py) y lo pone al día
+herramientas/plantilla/actualizar_comprobar.py: lo propio del proyecto va SOLO entre las dos marcas de abajo.
 """
 import argparse
+import hashlib
+import io
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 
+# --- propio del proyecto (actualizar_comprobar.py no toca lo que hay entre estas dos marcas) ---
 # Comprobaciones propias del proyecto: (nombre, orden, ¿rápida?). Ejemplo: ("render de muestra", ["python", "x.py"], False)
 PROPIAS = [
     ("sin datos de clientes en git", [sys.executable, "scripts/sin_datos_clientes.py"], True),
@@ -24,6 +35,12 @@ PROPIAS = [
 
 # Croquis: los tests tardan menos de un segundo, así que también van antes de cada commit.
 TESTS_RAPIDOS = True
+# --- fin de lo propio del proyecto ---
+
+# gitleaks: la misma versión que el trabajo «secretos» de la CI (.github/workflows/ci.yml), y la huella del zip de
+# Windows según el fichero de sumas oficial de esa versión. Se baja una vez por equipo, fuera de los repos.
+GITLEAKS_VERSION = "8.30.1"
+GITLEAKS_HUELLA = "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
 
 MAX_LINEAS_CLAUDE = 100  # CLAUDE.md: solo lo que no se deduce del código
 
@@ -78,6 +95,49 @@ def compilar():
     return 1 if fallos else 0
 
 
+def gitleaks_exe():
+    """El gitleaks de la versión fijada, bajado y verificado la primera vez (en %LOCALAPPDATA%\\gontanlabs)."""
+    carpeta = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "gontanlabs" / "gitleaks" / GITLEAKS_VERSION
+    exe = carpeta / "gitleaks.exe"
+    if exe.is_file():
+        return exe
+    url = (f"https://github.com/gitleaks/gitleaks/releases/download/v{GITLEAKS_VERSION}/"
+           f"gitleaks_{GITLEAKS_VERSION}_windows_x64.zip")
+    with urllib.request.urlopen(url, timeout=120) as r:
+        datos = r.read()
+    if hashlib.sha256(datos).hexdigest() != GITLEAKS_HUELLA:
+        raise RuntimeError("la descarga de gitleaks no coincide con su huella: no se usa")
+    carpeta.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(datos)) as z:
+        exe.write_bytes(z.read("gitleaks.exe"))
+    return exe
+
+
+def secretos():
+    """gitleaks sobre todo el historial, como la CI. En la CI lo hace su propio trabajo («secretos»)."""
+    if os.environ.get("CI"):
+        print("aviso: secretos: en la CI los busca su propio trabajo (gitleaks); aquí se salta")
+        return 0
+    if sys.platform != "win32":
+        print("aviso: secretos: gitleaks local solo está preparado para Windows (los equipos de Gontan Labs)")
+        return 0
+    if not (RAIZ / ".git").exists():
+        print("aviso: secretos: no es un repo de git")
+        return 0
+    try:
+        exe = gitleaks_exe()
+    except Exception as e:  # noqa: BLE001 — sin red o huella distinta: se dice y queda en rojo
+        print(f"no se ha podido preparar gitleaks {GITLEAKS_VERSION}: {e}")
+        return 1
+    r = subprocess.run([str(exe), "git", "--redact", "--verbose", "--no-banner", "--exit-code", "1", "."], cwd=RAIZ,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        limpio = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+        print(limpio.strip())
+        print("(un falso positivo va a .gitleaksignore con su huella y el porqué)")
+    return r.returncode
+
+
 def detectadas(rapido):
     """Las comprobaciones que el propio repo declara, sin inventar ninguna."""
     lista = []
@@ -98,6 +158,8 @@ def detectadas(rapido):
         gradle = RAIZ / ("gradlew.bat" if sys.platform == "win32" else "gradlew")
         lista.append(("gradle test", [str(gradle), "test"]))
     lista += [(n, o) for n, o, r in PROPIAS if r or not rapido]
+    if not rapido:
+        lista.append(("secretos (gitleaks, como la CI)", [sys.executable, str(Path(__file__).resolve()), "--secretos"]))
     return lista
 
 
@@ -108,9 +170,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rapido", action="store_true", help="solo lo rápido (antes de cada commit)")
     ap.add_argument("--compilar", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--secretos", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.compilar:
         return compilar()
+    if a.secretos:
+        return secretos()
 
     rojo = False
     fallos = documentos()
@@ -122,6 +187,9 @@ def main():
     for nombre, orden in detectadas(a.rapido):
         codigo, salida = ejecutar(orden)
         print(("✓ " if codigo == 0 else "✗ ") + nombre)
+        for linea in salida.splitlines() if codigo == 0 else []:
+            if linea.startswith("aviso:"):  # lo que se ha saltado (p. ej. en la CI), a la vista
+                print(f"    {linea}")
         if codigo != 0:
             rojo = True
             for linea in salida.splitlines():
