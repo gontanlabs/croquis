@@ -5,6 +5,16 @@ verídicos y exactos (plantas, alzados y secciones en **DXF y PDF**, en la plant
 **app para iPhone Pro o iPad Pro**: escaneo con LiDAR (RoomPlan) y medidas guiadas con láser hasta **±5 mm**; en el
 estudio, un **panel web** con la plantilla y los planos. Android, fuera (sin LiDAR ni RoomPlan). Primer cliente: VLANC.
 
+<!-- sistema: inicio · igual en todos los repos de Gontan Labs; se cambia con herramientas/plantilla/linea_sistema.py -->
+**Forma parte de un sistema mayor.** Este repo es una pieza del laboratorio Gontan Labs: dos equipos (portátil y
+sobremesa, mismas rutas, sincronizados con Syncthing), varias sesiones de Claude a la vez y un panel que las lanza.
+Al empezar, la sesión recibe en qué equipo corre: lo que abra (ventanas, navegador, portapapeles) pasa en ese equipo, y
+Jose puede estar escribiendo desde otro. Un dueño por repo: no se cambia un repo donde vive otra sesión, y lo que haya
+que pedirle va por el buzón de la raíz (`herramientas/organizacion/buzon.py`), nunca copiando y pegando. Normas:
+`C:\Users\jgont\GontanLabs\CLAUDE.md` › «Varias sesiones a la vez»; mapa de las piezas: `docs/organizacion/SISTEMA.md`
+de la raíz.
+<!-- sistema: fin -->
+
 **Proyecto para VLANC desarrollado en Gontan Labs** (L-024 del ecosistema, C-002): es una herramienta del estudio, se
 desarrolla aquí «al menos en inicio» y se traspasa a VLANC cuando toque. Sus horas cuentan para VLANC (Ampolleta:
 «Herramientas internas · Desarrollo»). Reglas comunes en `../../CLAUDE.md`.
