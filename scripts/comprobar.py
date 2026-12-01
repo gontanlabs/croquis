@@ -75,7 +75,8 @@ def documentos():
     roadmap = documento("docs/ROADMAP.md")
     if roadmap:
         texto = roadmap.read_text(encoding="utf-8", errors="replace")
-        m = re.search(r"^## Siguiente paso\s*\n(.*?)(?=^## |\Z)", texto, re.M | re.S)
+        # «## Siguiente paso» o numerada, «## 3. Siguiente paso» (DeCA10), como en tablero.py
+        m = re.search(r"^## (?:\d+\.\s*)?Siguiente paso\s*\n(.*?)(?=^## |\Z)", texto, re.M | re.S)
         if not m:
             fallos.append(f"{roadmap.relative_to(RAIZ).as_posix()} no tiene la sección «## Siguiente paso»")
         elif not m.group(1).strip():
