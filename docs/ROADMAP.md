@@ -44,14 +44,14 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
 1. ✅ Investigación de captura (`docs/INVESTIGACION-CAPTURA.md`): el móvil Android sin LiDAR no basta; el iPad Pro con
    RoomPlan sí (comedor: −5 mm de ancho; los 18 cm del largo eran un hueco que RoomPlan simplifica). Los aparatos que
    miden desde el medio de la habitación (escáneres, P2P, Matterport) y su cuenta: `docs/INVESTIGACION-MEDIDORES.md`.
-2. ☐ **Fase 1, sin app propia:** escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
+2. ⏳ **Fase 1, sin app propia:** escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
    medidas guiadas tecleadas (el GLM 40-31 no tiene Bluetooth) con preguntas de huecos y salientes por pared → planos
    EA.01–EA.04 en la plantilla. Primera prueba: el comedor de Jose.
-3. ☐ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
+3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
    láser Bluetooth opcional.
-4. ☐ **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF.
-5. ☐ PDF sin AutoCAD (plumillas aplicadas por el programa).
-6. ☐ Probarlo en VLANC (primer cliente) y preparar la venta (suscripción por estudio).
+4. ⏳ **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF.
+5. ⏳ PDF sin AutoCAD (plumillas aplicadas por el programa).
+6. ⏳ Probarlo en VLANC (primer cliente) y preparar la venta (suscripción por estudio).
 
 Lo hecho antes (prototipo en Python, `prototipo/`): ajuste de toda la casa, láminas en la plantilla del estudio,
 servidor y app web de pruebas en Android (descartada como captura).
