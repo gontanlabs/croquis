@@ -45,23 +45,39 @@ GITLEAKS_HUELLA = "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332af
 MAX_LINEAS_CLAUDE = 100  # CLAUDE.md: solo lo que no se deduce del código
 
 
+# Dónde puede estar cada documento (como en herramientas/organizacion/tablero.py): DeCA10 lleva ROADMAP.md en la raíz,
+# y DeCA10 y Pequod llevan su diario en docs/SESIONES.md.
+DOCUMENTOS = {
+    "README.md": ["README.md"],
+    "CLAUDE.md": ["CLAUDE.md"],
+    "docs/ROADMAP.md": ["docs/ROADMAP.md", "ROADMAP.md"],
+    "docs/DECISIONES.md": ["docs/DECISIONES.md"],
+    "docs/BITACORA.md": ["docs/BITACORA.md", "docs/SESIONES.md"],
+}
+
+
+def documento(nombre):
+    """La ruta del documento en este repo (la primera que exista), o None."""
+    return next((RAIZ / r for r in DOCUMENTOS[nombre] if (RAIZ / r).is_file()), None)
+
+
 def documentos():
     """La plantilla: README, CLAUDE.md corto y los documentos de seguimiento, con «Siguiente paso» escrito."""
     fallos = []
-    for rel in ("README.md", "CLAUDE.md", "docs/ROADMAP.md", "docs/DECISIONES.md", "docs/BITACORA.md"):
-        if not (RAIZ / rel).is_file():
-            fallos.append(f"falta {rel}")
+    for nombre in DOCUMENTOS:
+        if documento(nombre) is None:
+            fallos.append(f"falta {nombre}")
     claude = RAIZ / "CLAUDE.md"
     if claude.is_file():
         n = len(claude.read_text(encoding="utf-8", errors="replace").splitlines())
         if n > MAX_LINEAS_CLAUDE:
             fallos.append(f"CLAUDE.md tiene {n} líneas (máximo {MAX_LINEAS_CLAUDE}: solo lo que no se deduce del código)")
-    roadmap = RAIZ / "docs/ROADMAP.md"
-    if roadmap.is_file():
+    roadmap = documento("docs/ROADMAP.md")
+    if roadmap:
         texto = roadmap.read_text(encoding="utf-8", errors="replace")
         m = re.search(r"^## Siguiente paso\s*\n(.*?)(?=^## |\Z)", texto, re.M | re.S)
         if not m:
-            fallos.append("docs/ROADMAP.md no tiene la sección «## Siguiente paso»")
+            fallos.append(f"{roadmap.relative_to(RAIZ).as_posix()} no tiene la sección «## Siguiente paso»")
         elif not m.group(1).strip():
             fallos.append("«Siguiente paso» está vacío")
     return fallos
