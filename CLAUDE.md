@@ -12,7 +12,8 @@ Al empezar, la sesión recibe en qué equipo corre: lo que abra (ventanas, naveg
 Jose puede estar escribiendo desde otro. Un dueño por repo: no se cambia un repo donde vive otra sesión, y lo que haya
 que pedirle va por el buzón de la raíz (`herramientas/organizacion/buzon.py`), nunca copiando y pegando. Normas:
 `C:\Users\jgont\GontanLabs\CLAUDE.md` › «Varias sesiones a la vez»; mapa de las piezas: `docs/organizacion/SISTEMA.md`
-de la raíz.
+de la raíz. En el ROADMAP, cada fase y tarea lleva su marca: ✅ hecho, 🔄 en marcha, ⏳ por hacer (las lee la pestaña
+«Plan» del panel). No se para sin motivo: solo si hace falta Jose; si no, se sigue con el «Siguiente paso».
 <!-- sistema: fin -->
 
 **Proyecto para VLANC desarrollado en Gontan Labs** (L-024 del ecosistema, C-002): es una herramienta del estudio, se
