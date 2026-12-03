@@ -5,7 +5,8 @@
 
 Detecta solo lo que hay en el repo (package.json, tests de Python, Gradle). Lo propio del proyecto va en PROPIAS.
 Sin --rapido pasa también gitleaks por todo el historial, con la misma versión que la CI: lo que la CI rechazaría se
-ve antes de subir (2026-11-29: ocho commits del panel en rojo por un falso positivo que aquí no se veía).
+ve antes de subir (2026-11-29: ocho commits del panel en rojo por un falso positivo que aquí no se veía). Y siempre, por
+lo preparado con git add: el historial no lo mira hasta después del commit (2026-12-02: Jose, un correo por cada fallo).
 Sale con 0 si todo está en verde y con 1 si algo falla.
 
 Este fichero es la plantilla común (herramientas/plantilla/repo/scripts/comprobar.py) y lo pone al día
@@ -130,8 +131,9 @@ def gitleaks_exe():
     return exe
 
 
-def secretos():
-    """gitleaks sobre todo el historial, como la CI. En la CI lo hace su propio trabajo («secretos»)."""
+def secretos(preparado=False):
+    """gitleaks sobre todo el historial, como la CI; con `preparado`, sobre lo que hay en el índice de git (lo que se va a
+    guardar). En la CI lo hace su propio trabajo («secretos»)."""
     if os.environ.get("CI"):
         print("aviso: secretos: en la CI los busca su propio trabajo (gitleaks); aquí se salta")
         return 0
@@ -144,9 +146,13 @@ def secretos():
     try:
         exe = gitleaks_exe()
     except Exception as e:  # noqa: BLE001 — sin red o huella distinta: se dice y queda en rojo
+        if preparado:  # antes de cada commit no bloquea por falta de red; la comprobación entera, sí
+            print(f"aviso: secretos: no se ha podido preparar gitleaks {GITLEAKS_VERSION}: {e}")
+            return 0
         print(f"no se ha podido preparar gitleaks {GITLEAKS_VERSION}: {e}")
         return 1
-    r = subprocess.run([str(exe), "git", "--redact", "--verbose", "--no-banner", "--exit-code", "1", "."], cwd=RAIZ,
+    modo = ["--pre-commit", "--staged"] if preparado else []
+    r = subprocess.run([str(exe), "git", *modo, "--redact", "--verbose", "--no-banner", "--exit-code", "1", "."], cwd=RAIZ,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         limpio = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
@@ -175,6 +181,7 @@ def detectadas(rapido):
         gradle = RAIZ / ("gradlew.bat" if sys.platform == "win32" else "gradlew")
         lista.append(("gradle test", [str(gradle), "test"]))
     lista += [(n, o) for n, o, r in PROPIAS if r or not rapido]
+    lista.append(("secretos en lo preparado (gitleaks)", [sys.executable, str(Path(__file__).resolve()), "--preparado"]))
     if not rapido:
         lista.append(("secretos (gitleaks, como la CI)", [sys.executable, str(Path(__file__).resolve()), "--secretos"]))
     return lista
@@ -188,11 +195,12 @@ def main():
     ap.add_argument("--rapido", action="store_true", help="solo lo rápido (antes de cada commit)")
     ap.add_argument("--compilar", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--secretos", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--preparado", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.compilar:
         return compilar()
-    if a.secretos:
-        return secretos()
+    if a.secretos or a.preparado:
+        return secretos(preparado=a.preparado)
 
     rojo = False
     fallos = documentos()
