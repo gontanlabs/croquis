@@ -2,6 +2,13 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-22 · Conexiones entre chats (buzón)
+
+- **Hecho:** `docs/CONEXIONES.md` (L-060, encargos de la raíz y de lab): no ofrece nada a otros chats (la copia de
+  seguridad de la raíz copia `levantamientos/`; si se mueve, se le avisa); usa plantilla, ganchos, buzón y tablón,
+  horas, Biblioteca y equipo. Comprobado con `tablon.py mapa`. Aviso de la mudanza a `productos/croquis` leído.
+- **Siguiente:** sin cambios: la prueba en casa de Jose y su veredicto.
+
 ## 2026-11-26 (noche) · Piloto del método: comprobaciones, CI y equipo
 
 - **Inicio:** `81a269a`. Montaje hecho desde una sesión de la raíz del laboratorio (no cuenta para las medidas del piloto; las tareas de Croquis, desde aquí, en sesiones abiertas en esta carpeta).
