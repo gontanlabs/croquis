@@ -18,6 +18,7 @@ import numpy as np
 from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
+from cuadro import filas_cuadro, textos_cuadro
 from estudio import _punto_libre, leer_config
 from vivienda import Vivienda
 
@@ -220,6 +221,32 @@ def dibujar_planta(msp, pl: Planta, conf, margenes=None, seccion=None):
             q = np.array((x, y)) + u * s * 0.4
             msp.add_line((x, y), tuple(q), dxfattribs={'layer': c['textos'], 'color': 256, 'lineweight': 50})
             _texto(msp, conf, letra, tuple(q + u * s * 0.25), alto=conf['altura_texto'] * 2)
+
+
+def rellenar_cuadro(msp, conf, estancias: dict, origen=None):
+    """Escribe el cuadro de superficies útiles con las áreas reales de las estancias (y el total).
+
+    `conf['cuadro']` = {'capa': capa de los textos del cuadro, 'origen': [x, y] de la esquina superior izquierda}.
+    Los textos que la plantilla traiga ya en esa capa (los valores de ejemplo) se borran antes de escribir.
+    Devuelve las filas escritas; sin `cuadro` en la configuración no toca nada."""
+    cu = conf.get('cuadro')
+    if not cu:
+        return []
+    capa = cu['capa']
+    for e in list(msp.query('TEXT MTEXT')):
+        if e.dxf.layer.lower() == capa.lower():
+            msp.delete_entity(e)
+    vertices = {nom: list(est.exterior.coords) for nom, est in estancias.items()}
+    filas = filas_cuadro(vertices)
+    x, y = cu.get('origen') or origen
+    alto = conf['altura_texto']
+    paso = alto * 2.0
+    for i, (nom, val) in enumerate(textos_cuadro(vertices)):
+        yy = y - i * paso
+        _texto(msp, conf, nom, (x, yy), capa=capa, alto=alto).dxf.attachment_point = 4   # media izquierda
+        if val:
+            _texto(msp, conf, val, (x + 14 * alto, yy), capa=capa, alto=alto).dxf.attachment_point = 4
+    return filas
 
 
 def _sitio_texto(est: Polygon, obstaculos, paso=0.05, tam=(0.0, 0.0)):
@@ -482,6 +509,8 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, c
     pl = crear_planta(d) if crear_planta else Planta(viv, d)
     linea = [(x + d[0], y + d[1]) for x, y in seccion['linea']]
     dibujar_planta(msp, pl, conf, seccion={'linea': linea})
+    x1, y1 = np.array([c for e in pl.estancias.values() for c in e.exterior.coords]).max(0)
+    rellenar_cuadro(msp, conf, pl.estancias, origen=(x1 + 1.0, y1))
     for nom in ('distribucion', 'cotas'):
         lay, v = _ventana_principal(doc, L[nom])
         _encuadrar(v, (cx, cy))

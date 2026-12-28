@@ -31,6 +31,9 @@
       "subtitulo": "SUBTITULO"
     }
   },
+  "cuadro": {
+    "capa": "Superficies"
+  },
   "capas_alzado": {
     "cortado": "Alzado cortado",
     "lejos": "Alzado lejos",

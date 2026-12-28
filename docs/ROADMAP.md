@@ -61,7 +61,7 @@ servidor y app web de pruebas en Android (descartada como captura).
 - **Criterios de aceptación del diseño** (`docs/DISENO.md`): los números son propuesta de Claude; Jose aprobó el método
   (C-013), no los números.
 
-- Cuadro de superficies de la plantilla: hoy queda con sus valores de ejemplo; Croquis debería rellenarlo.
+- Cuadro de superficies de la plantilla: Croquis ya lo rellena con las áreas reales (`prototipo/cuadro.py`, `planos.rellenar_cuadro`), si el estudio pone `cuadro.capa` en su configuración. Falta probarlo con la plantilla real (capa y sitio del cuadro).
 - Casa entera a ±5 mm: entre estancias separadas por un tabique sin puerta no se llega desde dentro (queda en ±1 cm);
   ¿basta con que cada estancia, sus puertas y grosores cumplan ±5 mm y la casa se dé con su margen?
 - Dónde cortar las secciones y qué alzados sacar: hoy se eligen a mano; C-007 pide las suficientes.
