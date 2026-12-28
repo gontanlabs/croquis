@@ -142,7 +142,7 @@ def mm(v):
     return f'{v * 1000:.1f} mm'.replace('.', ',')
 
 
-def ejecutar(salida=print):
+def ejecutar(salida=print, escribir=True):
     datos, R = generar()
     rng = np.random.default_rng(7)
     viv = Vivienda(copy.deepcopy(datos))
@@ -181,9 +181,10 @@ def ejecutar(salida=print):
     sup = {n: p.area for n, p in viv.poligonos().items()}
     salida('   Superficies útiles: ' + ', '.join(f'{n} {a:.2f} m²'.replace('.', ',') for n, a in sup.items())
            + f'; total {sum(sup.values()):.2f} m²'.replace('.', ','))
-    (AQUI / 'salida').mkdir(exist_ok=True)
-    (AQUI / 'salida' / 'vivienda.json').write_text(json.dumps(viv.datos, ensure_ascii=False, indent=1,
-                                                              default=lambda o: None), encoding='utf-8')
+    if escribir:
+        (AQUI / 'salida').mkdir(exist_ok=True)
+        (AQUI / 'salida' / 'vivienda.json').write_text(json.dumps(viv.datos, ensure_ascii=False, indent=1,
+                                                                  default=lambda o: None), encoding='utf-8')
     return {'pasos': pasos, 'resumen': res, 'error_max': err, 'vivienda': viv}
 
 
