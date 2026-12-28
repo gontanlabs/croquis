@@ -28,13 +28,18 @@ Todos se lanzan desde `prototipo/` (`python banco/<script>.py ...`). Un «escane
 
 ## Orden de lanzamiento
 
-0. Tener en `levantamientos/arkitscenes/` los ficheros `metadata.csv` y `mapping.csv` de ARKitScenes (los leen
-   `descargar.py` y `faro.py`; los scripts no los bajan).
+0. Tener en `levantamientos/arkitscenes/` los ficheros `metadata.csv` y `mapping.csv` de ARKitScenes (los scripts no
+   los bajan). `descargar.py` solo lee `metadata.csv` en modo `<n>` (para elegir escaneos); con un `video_id`
+   concreto no lo necesita. `faro.py` sí lee los dos.
 1. `python banco/descargar.py <n>` (o un `video_id`).
 2. `python banco/todo.py`: por cada casa pasa `arkit` (nubes y error del sensor), `faro` (si no hay `faro.npy`) y
    `paso3`. Es lo normal.
 
-Para ir a mano, escaneo a escaneo: `arkit.py` → `faro.py` → `paso3.py`.
+Para ir a mano, escaneo a escaneo: `arkit.py` → `faro.py` → `paso3.py`. Se pasa la carpeta del escaneo; la ruta
+desde `prototipo/` es `../levantamientos/arkitscenes/<video_id>` (los scripts guardan los datos en la raíz del repo,
+`parents[2]` de `banco/`). Por ejemplo:
+
+    python banco/arkit.py ../levantamientos/arkitscenes/42444966
 
 ## Dónde quedan los datos
 
@@ -50,7 +55,11 @@ Todo bajo `levantamientos/arkitscenes/` (raíz del repo):
 Todo es incremental, así que basta con volver a lanzar:
 
 - `descargar.py` salta los ficheros ya bajados; si se cortó, se relanza con el mismo `video_id`. Los restos
-  `*.tmp` de una descarga cortada se sobrescriben solos.
+  `*.tmp` solo se sobrescriben solos si el corte fue **durante la descarga**. Si el corte llegó **al descomprimir un
+  zip**, la carpeta (`confidence/`, `lowres_depth/`, etc.) queda a medias y, al existir, se salta al relanzar: hay que
+  **borrar esa carpeta** y relanzar.
+- Los ficheros guardados al final de un paso (`faro/<visita>/<id>.npy`, `nubes.npz`) pueden quedar **corruptos** si el
+  corte llega justo al guardarlos (se dan por buenos solo con existir). En ese caso, bórrense para que se rehagan.
 - `python banco/todo.py` salta las casas que ya están en `resumen.json`, así que solo procesa las que faltan. Una casa
   que falla se apunta con su `error` y no para las demás; para repetirla, bórrese su entrada de `resumen.json` o
   lánzese con `--de-nuevo` (repite **todas**).
