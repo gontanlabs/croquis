@@ -1,6 +1,6 @@
 # Roadmap — Croquis
 
-Última actualización: 2026-11-22 (cierre: banco de pruebas con diez casas; C-011 a C-013).
+Última actualización: 2026-12-29 (procesos abiertos al día con git y bitácora; antes, 2026-11-22: banco con diez casas, C-011 a C-013).
 
 ## Estado
 
@@ -90,10 +90,18 @@ cumplir. Terminar la undécima casa (42446517) con `python banco/todo.py`.
 
 ## Procesos abiertos
 
-- **Banco de ARKitScenes:** parado al cerrar la sesión con diez de once casas hechas (resumen en
-  `levantamientos/arkitscenes/resumen.json`). La que falta se hace con `python banco/todo.py` (salta las hechas).
-- **Código a medias, guardado como `wip`:** `prototipo/banco/`, `detectar.py` (`caras_de_pared`), `alinear.py`
-  (`alinear_a_planta`) y `roomplan.py` (opción `nube=`, **no fiable**: no usar todavía).
+**Hecho desde el 22-11** (git y `docs/BITACORA.md`): viabilidad del perímetro con el banco y láseres Bluetooth (24-11);
+kit de la prueba en casa y tiempos del estudio (25-11); piloto del método con comprobaciones, pre-commit y CI (26-11);
+investigación de medidores (26-11); gitleaks en la comprobación y marcas ✅ 🔄 ⏳ (30-11 a 3-12); `docs/CONEXIONES.md`
+(22-12); `prototipo/banco/README.md` con cómo reanudar tras cortes (28-12).
+
+**Sigue parado:**
+
+- **Banco de ARKitScenes:** diez de once casas hechas (resumen en `levantamientos/arkitscenes/resumen.json`); la que
+  falta (42446517) se hace con `python banco/todo.py` (salta las hechas). Cómo reanudar: `prototipo/banco/README.md`.
+- **Código a medias, guardado como `wip`** (`fceb2c2`): `prototipo/banco/`, `detectar.py` (`caras_de_pared`),
+  `alinear.py` (`alinear_a_planta`) y `roomplan.py` (opción `nube=`, **no fiable**: no usar todavía).
+- **Prueba en casa de Jose** (salón y comedor con láser, y sus tiempos): sin veredicto en la bitácora.
 - Datos del banco en `levantamientos/arkitscenes/` (unos 5,5 GB, fuera del repo): se pueden borrar y volver a bajar.
 - Servidor local de Croquis: parado. El móvil de pruebas quedó con adb por wifi (`adb tcpip`); se quita solo al
   reiniciarlo.
