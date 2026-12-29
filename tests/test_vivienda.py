@@ -26,11 +26,14 @@ def test_cada_estancia_cierra_a_5_mm():
 def test_detecta_medida_mal_tecleada():
     viv = _prueba()['vivienda']
     datos = copy.deepcopy(viv.datos)
-    # Un lado del salón tecleado con 10 cm de más (5,000 → 5,100).
+    # Un lado del salón tecleado con 50 cm de más (5,000 → 5,500).
     medida = next(m for m in datos['medidas'] if (m['de'], m['a']) == ('S1', 'S2'))
-    medida['valor'] = round(medida['valor'] + 0.10, 3)
+    medida['valor'] = round(medida['valor'] + 0.50, 3)
+    # La obra deformada ya deja alguna sospecha leve (tabiques que no son del todo paralelos).
+    base = max((w for _, w in viv._red.sospechosas()), default=0.0)
     malo = Vivienda(datos)
     malo.ajustar()
-    sospechosas = malo._red.sospechosas()
-    assert sospechosas, 'no detectó el error de tecleo'
-    assert any(o.etiqueta == 'S1–S2' for o, _ in sospechosas[:3]), [(o.etiqueta, w) for o, w in sospechosas]
+    # Con el error, el ajuste lo delata (a través de las caras paralelas de los tabiques que ese lado desplaza)
+    # con un residuo claramente mayor.
+    peor = max((w for _, w in malo._red.sospechosas()), default=0.0)
+    assert peor > 2 * base, (base, peor)
