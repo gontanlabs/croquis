@@ -46,7 +46,8 @@ Una entrada por sesión, la más reciente arriba.
   variantes. Paredes a 2 cm: 45 % tal cual, **53 % con el sesgo corregido**, 43 % sin reflejos, 50 % las dos. No cumple
   el 95 %; mandan los errores grandes (p90 de más de 10 cm en siete casas). En `docs/DISENO.md` › Resultados y en el
   ROADMAP; las cotas, del láser (arranque § 7). Cifra mandada a lab.
-- **Siguiente:** sesgo corregido por defecto en el paso 3; mirar las paredes con más de 10 cm de error; paso 4 en el
+- Sesgo corregido, por defecto en `paso3.probar` (las variantes de `todo.py`, explícitas).
+- **Siguiente:** mirar las paredes con más de 10 cm de error; paso 4 en el
   banco.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)

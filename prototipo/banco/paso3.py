@@ -37,8 +37,9 @@ def paredes_limite(L, paredes, banda=(0.2, 1.5)):
     return out
 
 
-def probar(c: Path, semilla=0, repeticiones=3, sesgo=False, continua=False):
-    """`sesgo`: nube del iPad corregida del sesgo del sensor; `continua`: caras sin reflejos (`detectar`)."""
+def probar(c: Path, semilla=0, repeticiones=3, sesgo=True, continua=False):
+    """`sesgo`: nube del iPad corregida del sesgo del sensor (por defecto desde el 30-12: 53 % frente a 45 % en el banco);
+    `continua`: caras sin reflejos (`detectar`)."""
     rng = np.random.default_rng(semilla)
     L, P = arkit.cargar(c, sesgo=sesgo); L, P = L.astype(float), P.astype(float)
     if (Path(c) / 'faro.npy').exists():                           # referencia completa: el Faro encajado (faro.py)

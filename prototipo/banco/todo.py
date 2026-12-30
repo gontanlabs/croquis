@@ -22,7 +22,7 @@ import paso3   # noqa: E402
 from informe_casas import tabla_casas  # noqa: E402
 
 RAIZ = faro.RAIZ
-VARIANTES = {'base': {}, 'sesgo': {'sesgo': True}, 'continua': {'continua': True},
+VARIANTES = {'base': {'sesgo': False}, 'sesgo': {'sesgo': True}, 'continua': {'sesgo': False, 'continua': True},
              'ambas': {'sesgo': True, 'continua': True}}
 
 
