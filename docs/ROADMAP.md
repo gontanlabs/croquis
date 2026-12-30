@@ -95,12 +95,13 @@ cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 **Dónde está (30-12):** el escaneo no da los ±5 mm (banco de once casas, `docs/DISENO.md` › Resultados; se vuelve a
 medir el 10-02-2027): las cotas las da el láser. ✅ Fase 1 de punta a punta (`docs/specs/fase1.md`) terminada salvo la
 confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumple, cuatro láminas en PDF con AutoCAD 2026
-del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisado en el PDF de la casa del 21-11).
+del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
+pregunta si van en diagonal, rectas o no existen (`10328d3`).
 
 **Siguiente:**
-1. ⏳ Pasada del `revisor` sobre `git diff 09356ae..HEAD` (las cotas que no se pisan) y arreglar lo aceptado.
-2. ⏳ Los dos tramos en diagonal del pasillo en la puerta del salón (casa del 21-11): vienen del escaneo.
-3. ⏳ Secciones y alzados elegidos solos (C-007).
+1. ⏳ Pasada del `revisor` sobre `git diff f9b492a..HEAD` (paredes torcidas y arreglos de las cotas) y arreglar lo
+   aceptado.
+2. ⏳ Secciones y alzados elegidos solos (C-007).
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

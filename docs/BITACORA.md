@@ -2,6 +2,24 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 (noche, 3) · Revisor de las cotas y paredes torcidas
+
+- **Inicio:** `f9b492a`.
+- **Revisor** sobre `09356ae..HEAD`: 7 hallazgos, todos aceptados y arreglados (`96ef92c`): las llamadas de cotas y
+  nombres cuentan como ocupadas; las líneas de referencia nuevas (con `dimexe`) no pisan textos; un nombre sin sitio se
+  avisa; decimales y ceros del estilo (`dimdec`, `dimzin`); fuera `_horario`; tests de línea ajena, estancia en L y cota
+  con llamada. Además, al mirar el PDF: una cota que no cabe sin tocar el giro de una puerta prueba antes la llamada
+  («≈0,53» del dormitorio 2 ya no pisa la hoja). Sin comprobar: dónde pone AutoCAD el texto movido con `dimtad` ≠ 0 si
+  regenera la cota (ezdxf lo centra en el punto); la plantilla real del estudio no está en este equipo.
+- **Paredes torcidas** (`10328d3`, `docs/DISENO.md` › Giro): la puerta del salón de la casa del 21-11 está en un tramo
+  torcido 16° (y hay un saliente de 0,26 m a 43°), con confianza alta en RoomPlan; la nube del salón no basta para
+  saber si es de verdad. Ahora el iPad pregunta lo primero, por cada pared torcida, «En diagonal», «Recta» o «No hay
+  pared» (esta, solo sin huecos). «Recta» une los dos tramos paralelos en una pared (la media por largo) y el ajuste se
+  fía de su posición según el salto entre ellos; si no, gira sobre el extremo que toca. La orientación de la casa ya no
+  la tuercen las paredes torcidas (~0,2° en la del 21-11). 5 tests. Probado en el PDF con «Recta» y «No hay pared»
+  (`prototipo/salida/fase1/giros-*.pdf`): pasillo recto, puerta en su sitio, sin cotas en diagonal.
+- **Siguiente:** pasada del `revisor` sobre `git diff f9b492a..HEAD`; después, C-007.
+
 ## 2026-12-30 (noche, 2) · Cotas y nombres que no se pisan
 
 - **Inicio:** `09356ae`.
