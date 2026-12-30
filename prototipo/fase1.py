@@ -8,7 +8,8 @@ cuadrados lineales con:
 - el grosor de tabique medido con cinta en una puerta (σ = 2 mm).
 La covarianza da el margen de cada cota (`roomplan._Planta.margen`): las que pasan de ±5 mm salen con «≈» (C-015).
 Las paredes que no van a escuadra se quedan como el escaneo, y sus cotas con «≈». Una luz que no cuadra con el escaneo
-(más de 13 cm) o con las demás luces (más de 3σ del láser tras el ajuste) va a `sospechosas`: «vuelve a medirla».
+(más de 13 cm), que no acaba en paredes a escuadra o que no cuadra con las demás luces (más de 3σ del láser; todas las
+que no cuadran) no entra en el ajuste y va a `sospechosas`: «vuelve a medirla». Sus cotas salen así con «≈».
 
     python fase1.py <room.json> <respuestas.json> <salida.dxf> [--plantilla-minima] [--pdf]
 
@@ -55,25 +56,30 @@ def ajustar(r, respuestas: dict) -> dict:
     # Las luces: entre las dos caras que corta el segmento que pidió Croquis (el de `ipad._tareas`)
     luces, sospechosas = {0: [], 1: []}, []
     for n, est in pl0.estancias.items():
-        x0, y0, x1, y1 = est.bounds
-        for eje, clave, (a, b, otro) in ((0, 'luz-x', (x0, x1, (y0 + y1) / 2)), (1, 'luz-y', (y0, y1, (x0 + x1) / 2))):
-            v = res.get(f'{clave}:{n}')
-            if not v or v <= 0:
+        for eje, clave in ((0, 'luz-x'), (1, 'luz-y')):
+            v, seg = res.get(f'{clave}:{n}'), roomplan.luz(est, eje)
+            if not v or v <= 0 or seg is None:
                 continue
+            a, b, otro = seg
             ca, cb = pl0._cara(a, eje, otro), pl0._cara(b, eje, otro)
             if ca is None or cb is None:
-                continue                      # la luz no acaba en paredes a escuadra: no se usa
-            if abs(v - (b - a)) > NO_CUADRA:
+                sospechosas.append({'id': f'{clave}:{n}', 'valor': v, 'sin_cara': True})   # no acaba en paredes a escuadra
+                continue
+            if abs(v - (b - a)) > NO_CUADRA:   # no cuadra con el escaneo (o una errata: «5000»): fuera del ajuste
                 sospechosas.append({'id': f'{clave}:{n}', 'valor': v, 'escaneo': round(b - a, 3)})
+                continue
             luces[eje].append((cb, ca, v, f'{clave}:{n}'))
     out = {'paredes': {}, 'cov': {}, 'sospechosas': sospechosas,
+           'puntos': {n: tuple(e.representative_point().coords[0]) for n, e in pl0.estancias.items()},
            'alturas': {k.split(':', 1)[1]: v for k, v in res.items() if k.startswith('altura:') and v and v > 0},
            'fachada': res.get('fachada') if (res.get('fachada') or 0) > 0 else None}
     for eje in (0, 1):
         mias = [p for p in pl0.paredes if p.eje == eje]
         claves = [('pos', p.indice) for p in mias] + [('grosor', p.indice) for p in mias if p.tipo == 'tabique']
+        if not claves:
+            continue
         idx = {k: i for i, k in enumerate(claves)}
-        filas, b, w, laser = [], [], [], []
+        filas, b, w = [], [], []
         for p in mias:                         # lo que dice el escaneo
             f = np.zeros(len(claves)); f[idx[('pos', p.indice)]] = 1
             filas.append(f); b.append(p.a[eje]); w.append(SIGMA_ESCANEO ** -2)
@@ -81,25 +87,30 @@ def ajustar(r, respuestas: dict) -> dict:
                 f = np.zeros(len(claves)); f[idx[('grosor', p.indice)]] = 1
                 g = grosores.get(p.indice)
                 filas.append(f); b.append(g or roomplan.TABIQUE); w.append((SIGMA_CINTA if g else SIGMA_TABIQUE) ** -2)
+        laser = []
         for cb, ca, v, ident in luces[eje]:    # lo que dice el láser
-            laser.append((len(filas), ident, v))
             f = np.zeros(len(claves))
             for k, c in cb:
                 f[idx[k]] += c
             for k, c in ca:
                 f[idx[k]] -= c
-            filas.append(f); b.append(v); w.append(SIGMA_LASER ** -2)
-        if not claves:
-            continue
-        A, b, W = np.array(filas), np.array(b), np.array(w)
-        N = A.T @ (A * W[:, None])
-        C = np.linalg.inv(N)
-        x = C @ (A.T @ (W * b))
+            laser.append((f, v, ident))
+        while True:
+            # Luces que no cuadran con las demás (más de 3σ): no se sabe cuál de ellas está mal, así que salen todas del
+            # ajuste (sus cotas, con «≈») y se vuelve a ajustar sin ellas
+            A = np.array(filas + [f for f, _, _ in laser])
+            bb = np.array(b + [v for _, v, _ in laser])
+            W = np.array(w + [SIGMA_LASER ** -2] * len(laser))
+            C = np.linalg.inv(A.T @ (A * W[:, None]))
+            x = C @ (A.T @ (W * bb))
+            res_l = [abs(f @ x - v) for f, v, _ in laser]
+            if not laser or max(res_l) <= 3 * SIGMA_LASER:
+                break
+            for (f, v, ident), r_ in zip(laser, res_l):
+                if r_ > 3 * SIGMA_LASER:
+                    sospechosas.append({'id': ident, 'valor': v, 'modelo': round(float(f @ x), 3)})
+            laser = [l_ for l_, r_ in zip(laser, res_l) if r_ <= 3 * SIGMA_LASER]
         out['cov'][eje] = {'indices': idx, 'C': C}
-        ya = {s['id'] for s in sospechosas}
-        for fila, ident, v in laser:           # una luz que no cuadra con las demás (3σ): una de ellas está mal
-            if abs(A[fila] @ x - v) > 3 * SIGMA_LASER and ident not in ya:
-                sospechosas.append({'id': ident, 'valor': v, 'modelo': round(float(A[fila] @ x), 3)})
         for p in mias:
             d = out['paredes'].setdefault(p.indice, {})
             d['pos'] = float(x[idx[('pos', p.indice)]])
@@ -139,7 +150,9 @@ def main(argv):
         conf = crear(salida.with_name('plantilla-minima.dxf'))
     dxf, aj = laminas(r, respuestas, salida, conf=conf)
     for s in aj['sospechosas']:
-        if 'escaneo' in s:
+        if s.get('sin_cara'):
+            print(f'¡Ojo! {s["id"]} no acaba en paredes a escuadra: no se ha usado.')
+        elif 'escaneo' in s:
             print(f'¡Ojo! {s["id"]} = {s["valor"]:.3f} y el escaneo dice {s["escaneo"]:.3f}: vuelve a medirla.')
         else:
             print(f'¡Ojo! {s["id"]} = {s["valor"]:.3f} no cuadra con las demás medidas (el modelo da '

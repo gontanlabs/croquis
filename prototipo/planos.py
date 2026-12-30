@@ -159,6 +159,18 @@ def _texto_cota(pl, a, b):
     return '<>' if m is not None and m <= CUMPLE else '≈<>'
 
 
+def _texto_escaneo(pl):
+    """Cota que sale solo del escaneo (huecos, antepechos, dinteles): «≈» en una planta de escaneo (σ 3 cm)."""
+    return '≈<>' if hasattr(pl, 'margen') else '<>'
+
+
+def _texto_altura(pl, estancia):
+    """Altura libre: buena si se midió con el láser (`altura:<estancia>`); si no, la del escaneo, con «≈»."""
+    if not hasattr(pl, 'margen'):
+        return '<>'
+    return '<>' if estancia in ((pl._ajuste or {}).get('alturas') or {}) else '≈<>'
+
+
 def _texto(msp, conf, texto, donde, capa=None, alto=None, rot=0.0):
     mt = msp.add_mtext(texto, dxfattribs={'layer': capa or conf['capas']['textos'], 'style': conf['estilo_texto'],
                                           'char_height': alto or conf['altura_texto'], 'rotation': rot})
@@ -356,7 +368,8 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
             _fondo(msp, pl, conf, nom, est, o, u, np.array(mirando, float), t0, t1, h, P)
             _texto(msp, conf, nom, P((t0 + t1) / 2, -0.35))
             d = msp.add_linear_dim(base=P(t0 + 0.35, 0), p1=P(t0 + 0.15, 0), p2=P(t0 + 0.15, h), angle=90,
-                                   dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
+                                   text=_texto_altura(pl, nom), dimstyle=conf['estilo_cota'],
+                                   dxfattribs={'layer': c['cotas']})
             d.render()
     # Ventanas cortadas: cotas de antepecho y dintel
     for v in pl.ventanas:
@@ -365,7 +378,8 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
             borde = t1 if v['normal'] @ u > 0 else t0
             for z0, z1 in ((0, v['antepecho']), (v['antepecho'], v['dintel'])):
                 d = msp.add_linear_dim(base=P(fuera, 0), p1=P(borde, z0), p2=P(borde, z1), angle=90,
-                                       dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
+                                       text=_texto_escaneo(pl), dimstyle=conf['estilo_cota'],
+                                       dxfattribs={'layer': c['cotas']})
                 d.render()
 
 
@@ -433,16 +447,18 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
                            dxfattribs={'layer': cap['huecos'], 'color': 256})
     # Cotas: posiciones de los huecos a lo largo, la longitud total y las alturas
     xs = sorted({0.0, L, *[q for h_ in huecos for q in h_[:2]]})
-    for t0, t1 in zip(xs, xs[1:]):
-        d = msp.add_linear_dim(base=P(0, -0.45), p1=P(t0, 0), p2=P(t1, 0), angle=0,
-                               dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
-        d.render()
-    d = msp.add_linear_dim(base=P(0, -0.85), p1=P(0, 0), p2=P(L, 0), angle=0, dimstyle=conf['estilo_cota'],
-                           dxfattribs={'layer': c['cotas']})
+    if len(xs) > 2:                            # las posiciones de los huecos salen del escaneo
+        for t0, t1 in zip(xs, xs[1:]):
+            d = msp.add_linear_dim(base=P(0, -0.45), p1=P(t0, 0), p2=P(t1, 0), angle=0, text=_texto_escaneo(pl),
+                                   dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
+            d.render()
+    d = msp.add_linear_dim(base=P(0, -0.85), p1=P(0, 0), p2=P(L, 0), angle=0, text=_texto_cota(pl, a, b),
+                           dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
     d.render()
     zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if z > 0]})
     for z0, z1 in zip(zs, zs[1:]):
-        d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90,
+        texto = _texto_altura(pl, estancia) if (z0, z1) == (0.0, h) else _texto_escaneo(pl)
+        d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90, text=texto,
                                dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
         d.render()
 

@@ -149,10 +149,37 @@ def test_sin_medidas_el_modelo_es_el_escaneo_y_todo_lleva_casi():
     assert pl.margen((0, 0), (1, 0)) is None
 
 
-def test_una_luz_que_no_cuadra_se_avisa():
-    res = respuestas(); res['luz-x:SALÓN'] = 5.40
+@pytest.mark.parametrize('valor', [5.40, 5000])        # 40 cm de más, o una errata en milímetros
+def test_una_luz_que_no_cuadra_se_avisa_y_no_entra_en_el_ajuste(valor):
+    from planos import _texto_cota
+    res = respuestas(); res['luz-x:SALÓN'] = valor
     aj = fase1.ajustar(escaneo(), res)
     assert [s['id'] for s in aj['sospechosas']] == ['luz-x:SALÓN']
+    # No mueve las paredes: el salón queda donde lo dejan el escaneo y las demás luces (a pocos cm de la verdad, no a
+    # 40 cm ni a kilómetros), y su cota en x, con «≈»
+    pl = fase1.planta(escaneo(), res)
+    assert _medidas(pl)['SALÓN'][0] == pytest.approx(VERDAD['SALÓN'][0], abs=0.05)
+    x0, y0, x1, y1 = pl.estancias['SALÓN'].bounds
+    assert _texto_cota(pl, (x0, y0), (x1, y0)) == '≈<>'
+    assert _texto_cota(pl, (x0, y0), (x0, y1)) == '<>'
+
+
+def test_la_luz_de_una_estancia_en_l_va_de_pared_a_pared_por_dentro():
+    from shapely.geometry import Polygon
+    # L: 4 × 1 abajo y 1 × 3 a la izquierda; por la mitad en y (1,5) solo hay 1 m de pared a pared
+    ele = Polygon([(0, 0), (4, 0), (4, 1), (1, 1), (1, 3), (0, 3)])
+    assert roomplan.luz(ele, 0) == pytest.approx((0.0, 1.0, 1.5))
+    assert roomplan.luz(ele, 1) == pytest.approx((0.0, 1.0, 2.0))
+
+
+def test_las_estancias_conservan_el_nombre_del_escaneo():
+    # Si al ajustar cambiara el orden o un umbral, manda el punto de cada estancia del escaneo: aquí, cambiados
+    aj = fase1.ajustar(escaneo(), respuestas())
+    p = aj['puntos']
+    p['DORMITORIO'], p['BAÑO'] = p['BAÑO'], p['DORMITORIO']
+    pl = roomplan.importar(escaneo(), ajuste=aj)
+    assert _medidas(pl)['DORMITORIO'] == pytest.approx(VERDAD['BAÑO'], abs=0.001)
+    assert _medidas(pl)['BAÑO'] == pytest.approx(VERDAD['DORMITORIO'], abs=0.001)
 
 
 def test_dos_luces_que_se_contradicen_se_avisan():
@@ -160,15 +187,43 @@ def test_dos_luces_que_se_contradicen_se_avisan():
     # no caben (el escaneo no lo nota: está dentro de sus 13 cm)
     res = respuestas(); res['luz-y:BAÑO'] = 1.83
     aj = fase1.ajustar(escaneo(), res)
-    assert 'luz-y:BAÑO' in [s['id'] for s in aj['sospechosas']]
+    ids = [s['id'] for s in aj['sospechosas']]
+    assert 'luz-y:BAÑO' in ids and 'luz-y:SALÓN' in ids        # no se sabe cuál está mal: las dos
     assert all('modelo' in s for s in aj['sospechosas'])
+    from planos import _texto_cota
+    pl = fase1.planta(escaneo(), res)
+    x0, y0, x1, y1 = pl.estancias['BAÑO'].bounds
+    assert _texto_cota(pl, (x0, y0), (x0, y1)) == '≈<>'
     assert not fase1.ajustar(escaneo(), respuestas())['sospechosas']
 
 
-def test_laminas_con_la_plantilla_minima(tmp_path):
+def test_laminas_con_la_plantilla_minima(tmp_path, monkeypatch):
+    import planos
     from plantilla_minima import crear
     conf = crear(tmp_path / 'plantilla.dxf')
+    dibujado = {}                              # lo que añade cada vista al modelo: que se dibujen las cuatro
+
+    def espiar(nombre):
+        f = getattr(planos, nombre)
+
+        def g(msp, *a, **k):
+            antes = {e.dxf.handle for e in msp}
+            r = f(msp, *a, **k)
+            dibujado.setdefault(nombre, []).extend(e for e in msp if e.dxf.handle not in antes)
+            return r
+        monkeypatch.setattr(planos, nombre, g)
+    for n in ('dibujar_planta', 'dibujar_seccion', 'dibujar_alzado'):
+        espiar(n)
     dxf, aj = fase1.laminas(escaneo(), respuestas(), tmp_path / 'estado-actual.dxf', conf=conf)
+    assert len(dibujado['dibujar_planta']) and len(dibujado['dibujar_seccion']) and len(dibujado['dibujar_alzado'])
+    def cotas(vista):
+        return [e.dxf.text for e in dibujado[vista] if e.dxftype() == 'DIMENSION']
+    # Las cotas de planta del modelo ajustado se dan por buenas (las dos plantas: distribución y cotas)
+    assert cotas('dibujar_planta') and not any('≈' in t for t in cotas('dibujar_planta'))
+    # En sección y alzado, las alturas medidas también; antepechos, dinteles y huecos salen del escaneo: «≈»
+    for vista in ('dibujar_seccion', 'dibujar_alzado'):
+        assert '<>' in cotas(vista), vista
+    assert '≈<>' in cotas('dibujar_seccion')
     doc = ezdxf.readfile(dxf)
     auditor = doc.audit()
     assert not auditor.has_errors, [str(e) for e in auditor.errors]
@@ -182,8 +237,6 @@ def test_laminas_con_la_plantilla_minima(tmp_path):
     assert 'TOTAL' in textos
     total = sum(lx * ly for lx, ly in VERDAD.values())
     assert any(t.replace(' m²', '') == f'{total:.2f}'.replace('.', ',') for t in textos), textos
-    # Las cotas del modelo ajustado se dan por buenas: ninguna lleva «≈»
-    assert not any('≈' in (d.dxf.text or '') for d in msp.query('DIMENSION'))
 
 
 def test_ipad_planos_usa_las_respuestas_guardadas(tmp_path, monkeypatch):
@@ -203,7 +256,8 @@ def test_ipad_planos_usa_las_respuestas_guardadas(tmp_path, monkeypatch):
     monkeypatch.setattr(planos, 'laminas', laminas)
     monkeypatch.setattr('estudio.leer_config', lambda *a: conf)
     monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres: [])
-    ipad.planos(tmp_path / 'datos', 'piso/ipad/1')
+    assert ipad.planos(tmp_path / 'datos', 'piso/ipad/1')['sospechosas'] == []
     m = _medidas(hechos['planta'])
     for n, (lx, ly) in VERDAD.items():
         assert m[n][0] == pytest.approx(lx, abs=0.001), n
+        assert m[n][1] == pytest.approx(ly, abs=0.001), n

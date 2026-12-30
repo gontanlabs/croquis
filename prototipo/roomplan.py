@@ -153,6 +153,15 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None)
         estancias[f'{nombre} {cuenta[nombre]}' if cuenta[nombre] > 1 or nombre in ('DORMITORIO', 'ESTANCIA') else nombre] = cara
     # Numerar bien los que se repiten (DORMITORIO 1, 2…)
     estancias = _renumerar(estancias)
+    if ajuste and ajuste.get('puntos'):
+        # Con el ajuste, cada estancia conserva el nombre que tenía en el escaneo (el que preguntó el iPad), aunque
+        # al moverse las paredes cambie el orden por área o un umbral (ARMARIO, PASILLO)
+        nuevo = {}
+        for n, cara in estancias.items():
+            viejo = next((v for v, q in ajuste['puntos'].items() if cara.contains(Point(q))), None)
+            nuevo[viejo if viejo and viejo not in nuevo else n] = cara
+        if len(nuevo) == len(estancias):
+            estancias = nuevo
     # Alturas por estancia: la mediana de las paredes que la tocan
     alturas = {}
     for n, cara in estancias.items():
@@ -168,6 +177,21 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None)
     for ex in extras:
         pl.sumar(ex, desplazar)
     return pl
+
+
+def luz(est, eje):
+    """El segmento de la luz de una estancia en el eje `eje` (0: x, 1: y): por la mitad de la estancia y de pared a
+    pared por dentro, también en una L o una U (el tramo más largo). Devuelve (desde, hasta, otro) o None."""
+    x0, y0, x1, y1 = est.bounds
+    linea = (LineString([(x0 - 1, (y0 + y1) / 2), (x1 + 1, (y0 + y1) / 2)]) if eje == 0
+             else LineString([((x0 + x1) / 2, y0 - 1), ((x0 + x1) / 2, y1 + 1)]))
+    corte = est.intersection(linea)
+    tramos = [g for g in getattr(corte, 'geoms', [corte]) if g.geom_type == 'LineString' and not g.is_empty]
+    if not tramos:
+        return None
+    t = max(tramos, key=lambda g: g.length)
+    a, b = sorted(c[eje] for c in t.coords)
+    return a, b, t.coords[0][1 - eje]
 
 
 def _con_nube(r, ang, paredes, Q, error_max=0.008, mover_max=0.30):
@@ -444,21 +468,18 @@ class _Planta:
 
     def _cara(self, punto, eje, otro):
         """La cara de pared perpendicular a `eje` (0: x, 1: y) en `punto`: [(incógnita, coeficiente)] o None."""
-        tol = 0.01
+        mejor, dmin = None, 0.01
         for p in self.paredes:
             if getattr(p, 'eje', None) != eje:
                 continue
             lo, hi = sorted((p.a[1 - eje], p.b[1 - eje]))
             if not lo - 0.15 <= otro <= hi + 0.15:
                 continue
-            caras = [(0.0, 0.0)] if p.tipo == 'fachada' else [(+1, 0.5), (-1, 0.5)]
-            for s, _ in caras:
-                if abs(p.a[eje] + s * _grosor(p) / 2 - punto) < tol:
-                    c = [(('pos', p.indice), 1.0)]
-                    if s:
-                        c.append((('grosor', p.indice), s / 2))
-                    return c
-        return None
+            for s in ((0,) if p.tipo == 'fachada' else (+1, -1)):
+                dist = abs(p.a[eje] + s * _grosor(p) / 2 - punto)
+                if dist < dmin:                # la más cercana, no la primera
+                    mejor, dmin = [(('pos', p.indice), 1.0)] + ([(('grosor', p.indice), s / 2)] if s else []), dist
+        return mejor
 
     def margen(self, a, b):
         """Margen (95 %) de la distancia entre dos esquinas de estancia a lo largo de un eje, de las covarianzas del

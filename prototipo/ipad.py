@@ -79,13 +79,15 @@ def _tareas(pl):
     for n, e in sorted(pl.estancias.items(), key=lambda kv: -kv[1].area):
         if n.startswith('ARMARIO'):
             continue
-        x0, y0, x1, y1 = e.bounds
-        t.append({'id': f'luz-x:{n}', 'estancia': n, 'tipo': 'numero', 'segmento': [[x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2]],
-                  'texto': f'{n.capitalize()}: luz de pared a pared en esta dirección',
-                  'ayuda': f'El escáner dice {x1 - x0:.2f} m. Apoya el láser en una pared, por donde no haya muebles, y apunta a la de enfrente.'.replace('.', ',', 1)})
-        t.append({'id': f'luz-y:{n}', 'estancia': n, 'tipo': 'numero', 'segmento': [[(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1]],
-                  'texto': f'{n.capitalize()}: luz de pared a pared en esta otra dirección',
-                  'ayuda': f'El escáner dice {y1 - y0:.2f} m.'.replace('.', ',', 1)})
+        lx, ly = roomplan.luz(e, 0), roomplan.luz(e, 1)       # el mismo segmento que usa el ajuste (fase1)
+        if lx:
+            t.append({'id': f'luz-x:{n}', 'estancia': n, 'tipo': 'numero', 'segmento': [[lx[0], lx[2]], [lx[1], lx[2]]],
+                      'texto': f'{n.capitalize()}: luz de pared a pared en esta dirección',
+                      'ayuda': f'El escáner dice {lx[1] - lx[0]:.2f} m. Apoya el láser en una pared, por donde no haya muebles, y apunta a la de enfrente.'.replace('.', ',', 1)})
+        if ly:
+            t.append({'id': f'luz-y:{n}', 'estancia': n, 'tipo': 'numero', 'segmento': [[ly[2], ly[0]], [ly[2], ly[1]]],
+                      'texto': f'{n.capitalize()}: luz de pared a pared en esta otra dirección',
+                      'ayuda': f'El escáner dice {ly[1] - ly[0]:.2f} m.'.replace('.', ',', 1)})
         t.append({'id': f'altura:{n}', 'estancia': n, 'tipo': 'numero', 'segmento': None,
                   'texto': f'{n.capitalize()}: altura libre (suelo a techo)',
                   'ayuda': f'El escáner dice {pl.viv.datos["estancias"][n]["altura"]:.2f} m. Si hay falso techo o viga, la altura más baja.'.replace('.', ',', 1)})
@@ -132,4 +134,5 @@ def planos(datos: Path, ident: str):
     lam = conf['laminas']
     pdfs = imprimir.imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')])
     base = c.relative_to(datos.resolve()).as_posix()
-    return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs]}
+    # Las luces que no cuadran no han entrado en el ajuste: el iPad pide medirlas otra vez
+    return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs], 'sospechosas': aj['sospechosas']}
