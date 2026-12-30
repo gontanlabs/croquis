@@ -2,6 +2,21 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 (noche, 5) · Secciones y alzados elegidos solos (C-007)
+
+- **Inicio:** `a58cc48`. Spec `docs/specs/secciones-y-alzados.md`, aprobada por el jefe (`f488352`): lo imprescindible
+  es la cobertura; copiar láminas, solo si hace falta.
+- **Hecho** (`7baa76d`): `prototipo/vistas.py` (`pendientes`, `elegir` por cobertura); la sección acota la altura de
+  las puertas que corta (al lado de la estancia más ancha; la de la estancia se pasa a su borde derecho si chocan); el
+  alzado, la altura total de la estancia; varias vistas por lámina con su título; si no caben a 1/50, la lámina se
+  copia con ezdxf («… (2)»: AutoCAD toma la primera ventana de una presentación por la del papel, así que primero
+  `reset_main_viewport`). `fase1`, `ipad` y `prueba_roomplan` imprimen las hojas que devuelve `laminas(hojas=…)`.
+  6 tests en `tests/test_vistas.py`.
+- **Casa del 21-11** (PDF de AutoCAD mirado en PNG, `prototipo/salida/fase1/giros-*.pdf`): 3 secciones y 6 alzados,
+  nada pendiente; alzados en una lámina, secciones en dos. Feo, no roto: una pieza de muro suelta a la derecha de la
+  B-B' y una polilínea de fondo rara en el armario (vienen de la geometría, no de esto); «≈0,02» del baño, apretada.
+- **Siguiente:** pasada del `revisor` sobre `git diff a58cc48..HEAD` y arreglar lo aceptado.
+
 ## 2026-12-30 (noche, 4) · Revisor de las paredes torcidas
 
 - **Inicio:** `b1bd7c2`. Revisor sobre `git diff f9b492a..HEAD` (sin `docs/`): 3 hallazgos menores, los tres

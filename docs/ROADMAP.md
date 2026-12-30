@@ -77,9 +77,10 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 - ✅ **Cuadro de superficies:** Croquis lo rellena con las áreas reales de cada estancia (`prototipo/cuadro.py`,
   `planos.rellenar_cuadro`) si el estudio pone `cuadro.capa` en su configuración (tarea `0a6a0fc6` del autónomo,
   traída a `main` el 30-12). Falta probarlo con la plantilla real, que vive fuera del repo y no está en el sobremesa.
-- 🔄 **Secciones y alzados** (C-007, «las suficientes»): una sección longitudinal y una transversal de la vivienda, más
-  una por cada cambio de altura de techo, falso techo o viga, y un alzado interior por cada pared con huecos o
-  salientes. Hoy se eligen a mano; se automatiza en la fase 1.
+- 🔄 **Secciones y alzados** (C-007, «las suficientes»): elegidos solos desde el 30-12 (`prototipo/vistas.py`): una
+  sección longitudinal y una transversal, más las que hagan falta para cortar cada estancia, un alzado de la cocina y
+  de cada baño, y alzados hasta que toda altura (estancia, puerta, ventana) salga acotada. Vigas y escalones, cuando
+  el modelo los tenga.
 - ✅ **Tecnología:** la de C-010 (Expo y expo-roomplan para la app; Python con shapely y ezdxf para el ajuste y el DXF;
   el PDF, en la fase 5).
 - ✅ **Identificador Android:** no aplica, Android quedó fuera (C-010).
@@ -99,7 +100,8 @@ del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglo
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`).
 
 **Siguiente:**
-1. ⏳ Secciones y alzados elegidos solos (C-007).
+1. 🔄 Secciones y alzados elegidos solos (C-007, `docs/specs/secciones-y-alzados.md`): hecho en `7baa76d`; falta la
+   pasada del `revisor` sobre `git diff a58cc48..HEAD` y arreglar lo aceptado.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
