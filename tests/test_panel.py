@@ -195,7 +195,8 @@ def test_viviendas_planos_y_descargas(tmp_path, config):
     assert sin_medir['hechas'] == 0
 
     caj = {'promotor': 'Promotora Ñandú', 'referencia': 'EXP-0042', 'direccion': 'Calle Inventada 1, 3.º B'}
-    r = panel.sacar_planos(datos, ident, config, cajetin=caj)
+    panel.guardar_cajetin(datos, ident, caj)              # guardado antes: sale aunque no llegue con los planos
+    r = panel.sacar_planos(datos, ident, config)
     v = r['vivienda']
     assert v['dxf'] == f'/planos/{ident}/estado-actual.dxf' and len(v['pdfs']) >= 4
     assert v['cajetin'] == caj                                         # lo del cajetín, guardado y en los planos
@@ -306,10 +307,26 @@ def test_cajetin_de_la_vivienda(tmp_path):
                           ({'promotor': 'x' * 201}, 'largo')]:
         with pytest.raises(panel.ErrorPanel, match=palabra):
             panel.guardar_cajetin(datos, ident, malo)
-    for ident_malo in ['', '..', 'piso/ipad/no-existe']:
+    for malo in ['x', ['promotor']]:
+        with pytest.raises(panel.ErrorPanel, match='campos'):
+            panel.guardar_cajetin(datos, ident, malo)
+    assert panel.guardar_cajetin(datos, ident, {'promotor': 'A' + chr(0) + 'B' + chr(9) + 'C'})['cajetin']['promotor'] == 'A B C'
+    for ident_malo in ['', '..', 'piso/ipad/no-existe', 3, None]:
         with pytest.raises(panel.ErrorPanel, match='escaneo'):
             panel.guardar_cajetin(datos, ident_malo, {'promotor': 'x'})
     assert ipad.cajetin(json.loads((datos / ident / 'estado.json').read_text(encoding='utf-8')))['referencia'] == 'R-1'
+
+
+def test_sacar_planos_guarda_antes_el_cajetin(tmp_path, config, monkeypatch):
+    import ipad
+    crear(tmp_path / 'tal-cual.dxf')
+    panel.subir_plantilla(tmp_path / 'tal-cual.dxf', config)
+    datos = tmp_path / 'datos'
+    ident = _escaneo(datos)
+    vistos = []
+    monkeypatch.setattr(ipad, 'planos', lambda d, i, conf: vistos.append(ipad.cajetin(ipad._estado(d / i))) or {})
+    panel.sacar_planos(datos, ident, config, cajetin={'referencia': 'EXP-9'})
+    assert vistos == [{'promotor': '', 'referencia': 'EXP-9', 'direccion': 'Piso inventado'}]
 
 
 def test_cajetin_y_medidas_a_la_vez(tmp_path):

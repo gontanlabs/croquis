@@ -309,6 +309,8 @@ def vivienda(datos: Path, ident: str) -> dict:
 
 def _escaneo(datos: Path, ident: str) -> Path:
     """La carpeta de un escaneo de dentro de `datos`, o un error del panel si no existe."""
+    if not isinstance(ident, str):
+        raise ErrorPanel('El escaneo se pide por su nombre.')
     try:
         c = ipad._carpeta(datos, ident)
     except ValueError:
@@ -322,13 +324,15 @@ def guardar_cajetin(datos: Path, ident: str, cambios: dict) -> dict:
     """Promotor, referencia y dirección del cajetín de un escaneo, en su `estado.json` (salen en los planos)."""
     datos = Path(datos).resolve()
     c = _escaneo(datos, ident)
+    if not isinstance(cambios or {}, dict):
+        raise ErrorPanel('El cajetín tiene que llegar como campos con su texto.')
     limpio = {}
     for clave, valor in (cambios or {}).items():
         if clave not in ipad.CAJETIN:
             raise ErrorPanel(f'{clave}: no es un campo del cajetín')
         if not isinstance(valor, str):
             raise ErrorPanel(f'{clave}: tiene que ser un texto')
-        valor = ' '.join(valor.split())
+        valor = ' '.join(''.join(ch if ch.isprintable() else ' ' for ch in valor).split())   # sin controles
         if len(valor) > 200:
             raise ErrorPanel(f'{clave}: demasiado largo para el cajetín (más de 200 letras)')
         limpio[clave] = valor

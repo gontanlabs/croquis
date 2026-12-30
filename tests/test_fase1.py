@@ -302,3 +302,25 @@ def test_ipad_vuelve_a_pedir_la_luz_que_no_cuadra(tmp_path, monkeypatch):
     assert 'luz-x:SALÓN' in [t['id'] for t in r['vista']['tareas']]
     estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
     assert 'luz-x:SALÓN' not in estado['respuestas'] and estado['sospechosas'][0]['valor'] == 5.40
+
+
+def test_la_luz_corregida_mientras_salen_los_planos_se_queda(tmp_path, monkeypatch):
+    """Si el iPad corrige la medida que no cuadra mientras salen los planos, no se borra la corregida."""
+    from plantilla_minima import crear
+    conf = crear(tmp_path / 'plantilla.dxf')
+    c = tmp_path / 'datos' / 'piso' / 'ipad' / '1'
+    c.mkdir(parents=True)
+    (c / 'room.json').write_text(json.dumps(escaneo()), encoding='utf-8')
+    res = respuestas(); res['luz-x:SALÓN'] = 5.40
+    (c / 'estado.json').write_text(json.dumps({'nombre': 'Piso inventado', 'respuestas': res}), encoding='utf-8')
+    import planos
+    monkeypatch.setattr(planos, 'laminas', lambda viv, salida, *a, **k: salida)
+    monkeypatch.setattr('estudio.leer_config', lambda *a: conf)
+
+    def imprimir_y_corregir(dxf, nombres, **k):         # mientras se imprimen, el iPad corrige la luz
+        ipad.responder(tmp_path / 'datos', {'id': 'piso/ipad/1', 'tarea': 'luz-x:SALÓN', 'valor': 5.0})
+        return []
+    monkeypatch.setattr('imprimir.imprimir', imprimir_y_corregir)
+    ipad.planos(tmp_path / 'datos', 'piso/ipad/1')
+    estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
+    assert estado['respuestas']['luz-x:SALÓN'] == 5.0 and not estado.get('sospechosas')

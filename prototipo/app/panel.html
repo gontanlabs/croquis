@@ -135,13 +135,15 @@ function fallo(texto) {
   clearTimeout(fallo.t); fallo.t = setTimeout(() => { $('#error').hidden = true; }, 9000);
 }
 async function api(ruta, opciones, texto) {
-  if (texto) { $('#ocupado-t').textContent = texto; $('#ocupado').hidden = false; }
+  if (texto) { $('#ocupado-t').textContent = texto; $('#ocupado').hidden = false; api.ocupadas = (api.ocupadas || 0) + 1; }
   try {
     const r = await fetch(ruta, opciones);
     const j = await r.json();
     if (j && j.error) throw new Error(j.error);
     return j;
-  } finally { $('#ocupado').hidden = true; }
+  } finally {          // el aviso solo lo quita la llamada que lo puso (y la última, si hay varias)
+    if (texto && --api.ocupadas === 0) $('#ocupado').hidden = true;
+  }
 }
 const post = (ruta, cuerpo, texto) => api(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }, texto);
 
@@ -231,18 +233,23 @@ $('#b-planos').onclick = async () => {
   if (E && (!E.plantilla || E.faltas.length || E.error)) { fallo('Antes, la plantilla del estudio: ábrela en «Estudio» y corrige lo que sale en rojo.'); return; }
   $('#b-planos').disabled = true;
   try {
-    const r = await post('/api/sacar-planos', { id: V.id, cajetin: leerCajetin() }, 'Sacando los planos (unos segundos)…');
-    V = r.vivienda; pintarVivienda();
+    const id = V.id;
+    const r = await post('/api/sacar-planos', { id, cajetin: leerCajetin() }, 'Sacando los planos (unos segundos)…');
+    if (V && V.id === id) { V = r.vivienda; pintarVivienda(); }
   } catch (err) { fallo(err.message); } finally { $('#b-planos').disabled = false; }
 };
 function leerCajetin() {
   return Object.fromEntries([...document.querySelectorAll('[data-caj]')].map((i) => [i.dataset.caj, i.value]));
 }
 for (const i of document.querySelectorAll('[data-caj]')) {
-  i.onchange = async () => {
+  i.onchange = async () => {       // solo el campo cambiado, y en la vivienda que estaba abierta al cambiarlo
+    const id = V.id;
     try {
-      V = await post('/api/cajetin', { id: V.id, cajetin: leerCajetin() });
-      $('#v-cajetin-guardado').innerHTML = '<span class="ok">Guardado.</span> Sale en los planos que se saquen desde ahora.';
+      const r = await post('/api/cajetin', { id, cajetin: { [i.dataset.caj]: i.value } });
+      if (V && V.id === id) {
+        V.cajetin = r.cajetin;
+        $('#v-cajetin-guardado').innerHTML = '<span class="ok">Guardado.</span> Sale en los planos que se saquen desde ahora.';
+      }
     } catch (err) { fallo(err.message); }
   };
 }

@@ -194,8 +194,11 @@ def planos(datos: Path, ident: str, conf: dict | None = None):
     # otra vez no cambiaría nada
     otra_vez = [s_ for s_ in aj['sospechosas'] if not s_.get('sin_cara')]
     if otra_vez:
-        with CERROJO:                                     # releído: lo contestado mientras salían los planos se queda
+        usadas = estado.get('respuestas', {})
+        with CERROJO:                     # releído: lo contestado mientras salían los planos se queda
             estado = _estado(c)
+            # una medida corregida en el iPad mientras tanto ya no es la que no cuadraba: se queda la nueva
+            otra_vez = [s_ for s_ in otra_vez if estado['respuestas'].get(s_['id']) == usadas.get(s_['id'])]
             for s_ in otra_vez:
                 estado['respuestas'].pop(s_['id'], None)
             estado.setdefault('sospechosas', []).extend(otra_vez)
