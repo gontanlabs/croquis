@@ -112,8 +112,9 @@ investigación de medidores (26-11); gitleaks en la comprobación y marcas ✅ �
 
 **Sigue parado:**
 
-- 🔄 **Banco de ARKitScenes, en el sobremesa (30-12):** bajando las once casas otra vez (`descargar.py 11`, registro
-  en `levantamientos/arkitscenes/descarga.log`); después, `python banco/todo.py` con las cuatro variantes. Las diez
+- 🔄 **Banco de ARKitScenes, en el sobremesa (30-12):** once casas bajadas; `todo.py` con las cuatro variantes, lanzado
+  sin ventana por `levantamientos/arkitscenes/lanzar_banco.py` (pid 14608), en la cola del turno pesado; registro en
+  `levantamientos/arkitscenes/todo.log` y aviso al buzón al acabar. Las diez
   casas del 22-11 se quedaron en el portátil, fuera de Syncthing. Cómo reanudar: `prototipo/banco/README.md`.
 - **Código a medias, guardado como `wip`** (`fceb2c2`): `prototipo/banco/`, `detectar.py` (`caras_de_pared`),
   `alinear.py` (`alinear_a_planta`) y `roomplan.py` (opción `nube=`, **no fiable**: no usar todavía).
