@@ -40,6 +40,8 @@ Una entrada por sesión, la más reciente arriba.
   registro. `todo.py` se salta las casas ya hechas.
 - Parado a las 16:52 con 5 de 11 (aviso del banco, id 20261230-165230-52960d: código 1 por la parada) y relanzado
   (pid 20816), en cola. Contestado a lab.
+- Aviso del turno pesado (id 20261230-173459-993f8e): Contenido esperaba detrás. `todo.py --una` y el lanzador hace
+  una casa por turno, soltándolo entre casas; avisado Contenido por el buzón.
 - **Siguiente:** cuando acabe `todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)

@@ -4,6 +4,7 @@ Por casa: error del sensor por distancia (fotograma a fotograma), encaje del Far
 con cada mejora (`VARIANTES`: sesgo del sensor corregido, caras sin reflejos y las dos).
 
     python banco/todo.py              → las casas que faltan
+    python banco/todo.py --una        → solo la siguiente que falte (para soltar el turno pesado entre casas)
     python banco/todo.py --informe    → solo la tabla por casas de cada variante (criterio del 95 % a 2 cm)
 """
 from __future__ import annotations
@@ -72,3 +73,5 @@ if __name__ == '__main__':
             todo[c.name] = {'escaneo': c.name, 'error': repr(e)}
         f.write_text(json.dumps(todo, ensure_ascii=False, indent=1), encoding='utf-8')
         print(json.dumps(todo[c.name], ensure_ascii=False), flush=True)
+        if '--una' in sys.argv:       # una casa por turno pesado: suelta el turno entre casa y casa (30-12)
+            break
