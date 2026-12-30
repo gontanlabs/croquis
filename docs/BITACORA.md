@@ -2,6 +2,18 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (madrugada, 3) · Panel web del estudio (fase 4)
+
+- **Inicio:** `094c46e`. Spec `docs/specs/panel-web.md`, aprobada por el jefe. Hecho en `ec7ee2e`: `/panel` en el
+  servidor local (`prototipo/panel.py`, `prototipo/app/panel.html`). Sube la plantilla DXF y el `.ctb` sin pisar lo
+  anterior si no se leen (lo viejo queda como `.anterior`), revisa los nombres de `estudio.json` contra la plantilla
+  (desplegables con lo que hay, faltas en rojo), lista los escaneos del iPad con su avance, saca los planos y da DXF,
+  PDF y zip. Cerrojo y reintentos al escribir `estudio.json` (en Windows, `os.replace` fallaba con dos peticiones a
+  la vez). 18 tests en `tests/test_panel.py`; capturas en `docs/capturas/panel-*.png` (con el piso inventado: el repo
+  es público). CI en verde.
+- **Fuera, apuntado en el ROADMAP:** el cajetín editable de cada vivienda (punto 4 de la spec).
+- **Revisor:** en marcha sobre `git diff 094c46e..HEAD`.
+
 ## 2026-12-31 (madrugada, 2) · PDF sin AutoCAD (fase 5)
 
 - **Inicio:** `d7ab2a4`. Spec `docs/specs/pdf-sin-autocad.md`, aprobada por el jefe (`27cb55a`). Hecho en `3b16f73`:

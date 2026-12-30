@@ -58,7 +58,7 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
    EA.01–EA.04 en la plantilla. Primera prueba: el comedor de Jose.
 3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
    láser Bluetooth opcional.
-4. ⏳ **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF.
+4. 🔄 **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF (`docs/specs/panel-web.md`).
 5. ✅ PDF sin AutoCAD (plumillas aplicadas por el programa; `docs/specs/pdf-sin-autocad.md`, 31-12).
 6. ⏳ Probarlo en VLANC (primer cliente) y preparar la venta (suscripción por estudio).
 
@@ -103,9 +103,10 @@ alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF
 revisor y arreglos `8154833`).
 
 **Siguiente:**
-1. ⏳ **Panel web del estudio** (fase 4 del plan): subir la plantilla y el `.ctb`, ver las viviendas, descargar DXF y
-   PDF (ya salen sin AutoCAD, en un servidor). Empezar por su spec (`docs/specs/`), aprobada por el jefe. Elegido por
-   el chat el 31-12: la fase 2 (app propia) pide la cuenta de desarrollador de Apple.
+1. 🔄 **Panel web del estudio** (fase 4, `docs/specs/panel-web.md`): hecho en `ec7ee2e`, CI en verde; falta el
+   revisor y sus arreglos.
+2. ⏳ **Cajetín editable** de cada vivienda (promotor, referencia, dirección) antes de sacar los planos, en
+   `estado.json`: el punto 4 de la spec del panel, que quedó fuera.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
