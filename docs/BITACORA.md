@@ -23,7 +23,13 @@ Una entrada por sesión, la más reciente arriba.
 - **Sin comprobar:** la plantilla real del estudio (fuentes SHX, `plot_style_name`), que no está en el sobremesa.
 - **CI en rojo** con `3b16f73`: faltaba pillow (ezdxf lo usa para dibujar) y, en Linux, ezdxf guarda la cabecera del
   `.ctb` con enteros de 8 bytes (el zlib empieza en el 72, no en el 60). Arreglado en `5beb5ce`.
-- **Siguiente:** revisor sobre `git diff d7ab2a4..HEAD` sin `docs/` (en marcha) y la CI en verde.
+- **Revisor** (Opus) sobre `git diff d7ab2a4..HEAD` sin `docs/`: el encaje y el grosor PorCapa/PorBloque, bien.
+  Descartado: «el ezdxf de este equipo está modificado» (el `RECORD` cuadra y la CI, con el ezdxf de pip, da verde).
+  Arreglado en `8154833`: un `.ctb` por lámina (el de cada presentación), avisos de lo que no se aplica (área que no
+  es «Presentación», «Centrar», «Ajustar al papel»; la escala en pulgadas sí), SHX sin extensión, `comparar_pdf` no
+  compara papeles distintos; tests de márgenes y desfase, PorBloque, grosor del objeto y `fase1 --pdf` sin AutoCAD
+  (15 en total). Las seis hojas, otra vez 99,3–100 %.
+- **Siguiente:** panel web del estudio (fase 4), empezando por su spec.
 
 ## 2026-12-31 (madrugada) · Revisor de las secciones y alzados (C-007)
 

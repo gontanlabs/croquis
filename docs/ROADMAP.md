@@ -59,7 +59,7 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
 3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
    láser Bluetooth opcional.
 4. ⏳ **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF.
-5. ⏳ PDF sin AutoCAD (plumillas aplicadas por el programa).
+5. ✅ PDF sin AutoCAD (plumillas aplicadas por el programa; `docs/specs/pdf-sin-autocad.md`, 31-12).
 6. ⏳ Probarlo en VLANC (primer cliente) y preparar la venta (suscripción por estudio).
 
 Lo hecho antes (prototipo en Python, `prototipo/`): ajuste de toda la casa, láminas en la plantilla del estudio,
@@ -99,13 +99,13 @@ medir el 10-02-2027): las cotas las da el láser. ✅ Fase 1 de punta a punta (`
 confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumple, cuatro láminas en PDF con AutoCAD 2026
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
-alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`).
+alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF sin AutoCAD (`3b16f73`,
+revisor y arreglos `8154833`).
 
 **Siguiente:**
-1. 🔄 **PDF sin AutoCAD** (fase 5 del plan): las láminas, con sus plumillas, impresas por el programa (ezdxf con su
-   salida a PDF), para no depender del AutoCAD del sobremesa; el panel web (fase 4) las sacará en un servidor. Spec
-   `docs/specs/pdf-sin-autocad.md`. Programado y medido (`3b16f73`, `5beb5ce`): seis hojas de la casa, 99,3–100 %
-   frente a AutoCAD. Falta: el revisor sobre `git diff d7ab2a4..HEAD` (en marcha) y la CI en verde.
+1. ⏳ **Panel web del estudio** (fase 4 del plan): subir la plantilla y el `.ctb`, ver las viviendas, descargar DXF y
+   PDF (ya salen sin AutoCAD, en un servidor). Empezar por su spec (`docs/specs/`), aprobada por el jefe. Elegido por
+   el chat el 31-12: la fase 2 (app propia) pide la cuenta de desarrollador de Apple.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

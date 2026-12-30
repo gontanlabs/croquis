@@ -72,5 +72,5 @@ Una sesión. Si a mitad no salen las hojas de la casa del 21-11 encajadas en el 
       ezdxf cae sobre el de AutoCAD (lo negro de una, dilatado 2 píxeles, cubre al menos el 95 % de lo negro de la
       otra, en los dos sentidos), y mirado hoja a hoja.
 - [x] Sin AutoCAD instalado (`ACCORECONSOLE` apuntando a nada), `fase1.main --plantilla-minima` saca los PDF.
-- [ ] Revisión sin hallazgos de corrección abiertos.
+- [x] Revisión sin hallazgos de corrección abiertos.
 - [ ] Jose lo ha probado y dado por bueno (va con la confirmación en casa de «Pendiente de Jose»).
