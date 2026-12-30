@@ -1,6 +1,6 @@
 # Roadmap — Croquis
 
-Última actualización: 2026-12-29 (procesos abiertos al día con git y bitácora; antes, 2026-11-22: banco con diez casas, C-011 a C-013).
+Última actualización: 2026-12-30 (auditoría de lab: el veredicto sale del banco sin esperar a la casa de Jose, y el «Por decidir» técnico, decidido; antes, 2026-12-29).
 
 ## Estado
 
@@ -58,17 +58,26 @@ servidor y app web de pruebas en Android (descartada como captura).
 
 ## Por decidir
 
-- **Criterios de aceptación del diseño** (`docs/DISENO.md`): los números son propuesta de Claude; Jose aprobó el método
-  (C-013), no los números.
+De Jose, solo la promesa al cliente, y se le sube con la cifra medida (lab junta las preguntas de Jose; auditoría del
+30-12, cro 3):
 
-- Cuadro de superficies de la plantilla: Croquis ya lo rellena con las áreas reales (`prototipo/cuadro.py`, `planos.rellenar_cuadro`), si el estudio pone `cuadro.capa` en su configuración. Falta probarlo con la plantilla real (capa y sitio del cuadro).
-- Casa entera a ±5 mm: entre estancias separadas por un tabique sin puerta no se llega desde dentro (queda en ±1 cm);
-  ¿basta con que cada estancia, sus puertas y grosores cumplan ±5 mm y la casa se dé con su margen?
-- Dónde cortar las secciones y qué alzados sacar: hoy se eligen a mano; C-007 pide las suficientes.
+- ⏳ **Qué precisión se promete:** cada estancia, sus puertas y grosores a ±5 mm y la casa entera con su margen (±1 cm
+  entre estancias separadas por un tabique sin puerta, que no se mide desde dentro), o ±5 mm en toda la casa. Se sube
+  cuando el banco dé el porcentaje nuevo del paso 3 («Siguiente paso»).
 
-- Tecnología de la app (lenguaje y librerías de Android, del ajuste y de la salida DXF/PDF): Claude la propone al
-  empezar la prueba A.
-- Identificador Android neutro (ni `com.gontanlabs…` ni `com.vlanc…`, o ya el de VLANC).
+Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
+
+- ✅ **Números de aceptación del diseño** (`docs/DISENO.md`): se quedan como están (paso 3, 2 cm o menos en el 95 % de
+  las paredes; huecos y pilares, el 95 %). Son el listón interno de cada paso; Jose aprobó el método (C-013).
+- ✅ **Cuadro de superficies:** Croquis lo rellena con las áreas reales de cada estancia (`prototipo/cuadro.py`,
+  `planos.rellenar_cuadro`) si el estudio pone `cuadro.capa` en su configuración (tarea `0a6a0fc6` del autónomo,
+  traída a `main` el 30-12). Falta probarlo con la plantilla real, que vive fuera del repo y no está en el sobremesa.
+- 🔄 **Secciones y alzados** (C-007, «las suficientes»): una sección longitudinal y una transversal de la vivienda, más
+  una por cada cambio de altura de techo, falso techo o viga, y un alzado interior por cada pared con huecos o
+  salientes. Hoy se eligen a mano; se automatiza en la fase 1.
+- ✅ **Tecnología:** la de C-010 (Expo y expo-roomplan para la app; Python con shapely y ezdxf para el ajuste y el DXF;
+  el PDF, en la fase 5).
+- ✅ **Identificador Android:** no aplica, Android quedó fuera (C-010).
 - ✅ Plumillas (`docs/PLUMILLAS.md`) y plantilla del estudio (`docs/PLANTILLA.md`): láminas EA.01–EA.05 en A3 a 1/50,
   capas, cajetín. Propuesta de Claude: Croquis escribe dentro de una copia de la plantilla, que cada estudio carga.
 - Al traspasar: si se reescribe la autoría de los commits; si sale en el portfolio (con permiso de VLANC).
@@ -77,7 +86,14 @@ servidor y app web de pruebas en Android (descartada como captura).
 
 **Método (piloto, 26-11):** cada tarea en su sesión abierta en esta carpeta, con `python scripts/comprobar.py` antes de cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 
-**Veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). Falta la prueba en casa de Jose (salón y comedor, cada pared con láser) **[Jose]** y sus tiempos de levantamiento para la cuenta de si compensa **[Jose]**. Después, seguir con el método del banco (abajo).
+**Veredicto con el banco, sin esperar a la casa de Jose (30-12, auditoría de lab, cro 1 y 2):** las cuatro piezas del
+autónomo (sesgo, continuidad, elegir cara e informe por casas) ya están conectadas al paso 3 (`f8c0c4f`) y
+`python banco/todo.py` mide cada variante; `--informe` da la tabla por casas. Los datos del banco no estaban en el
+sobremesa (Syncthing no los copia): se bajan otra vez las once casas (`descargar.py 11` elige siempre las mismas).
+Después: pasar `todo.py`, escribir el porcentaje nuevo aquí y en `docs/DISENO.md` y, con esa cifra, la pregunta de la
+precisión que se promete. La prueba en casa queda como confirmación («Pendiente de Jose»).
+
+**Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 
 Seguir con el método del banco (Jose, C-013: «si tienes un metodo vamos con el»; al pausar: «pausamos y seguimos
 mañana»): leer `levantamientos/arkitscenes/resumen.json`, mirar las paredes que fallan casa por casa (dibujos de
@@ -86,7 +102,10 @@ cumplir. Terminar la undécima casa (42446517) con `python banco/todo.py`.
 
 ## Pendiente de Jose
 
-1. ✅ Hecho el 24-11: VGGT (modelo y entorno) y el instalador de COLMAP, a la Papelera. El zip del escaneo en Descargas se queda (sin duplicado confirmado).
+1. ⏳ **Confirmar en su casa** (esperando desde el 26-11; desde el 30-12 no frena nada): salón y comedor con el láser,
+   unos 30 minutos con la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si compensa.
+   Confirma el veredicto del banco; no es el veredicto. Lo junta lab con lo demás de Jose.
+2. ✅ Hecho el 24-11: VGGT (modelo y entorno) y el instalador de COLMAP, a la Papelera. El zip del escaneo en Descargas se queda (sin duplicado confirmado).
 
 ## Procesos abiertos
 
@@ -97,11 +116,11 @@ investigación de medidores (26-11); gitleaks en la comprobación y marcas ✅ �
 
 **Sigue parado:**
 
-- **Banco de ARKitScenes:** diez de once casas hechas (resumen en `levantamientos/arkitscenes/resumen.json`); la que
-  falta (42446517) se hace con `python banco/todo.py` (salta las hechas). Cómo reanudar: `prototipo/banco/README.md`.
+- 🔄 **Banco de ARKitScenes, en el sobremesa (30-12):** bajando las once casas otra vez (`descargar.py 11`, registro
+  en `levantamientos/arkitscenes/descarga.log`); después, `python banco/todo.py` con las cuatro variantes. Las diez
+  casas del 22-11 se quedaron en el portátil, fuera de Syncthing. Cómo reanudar: `prototipo/banco/README.md`.
 - **Código a medias, guardado como `wip`** (`fceb2c2`): `prototipo/banco/`, `detectar.py` (`caras_de_pared`),
   `alinear.py` (`alinear_a_planta`) y `roomplan.py` (opción `nube=`, **no fiable**: no usar todavía).
-- **Prueba en casa de Jose** (salón y comedor con láser, y sus tiempos): sin veredicto en la bitácora.
 - Datos del banco en `levantamientos/arkitscenes/` (unos 5,5 GB, fuera del repo): se pueden borrar y volver a bajar.
 - Servidor local de Croquis: parado. El móvil de pruebas quedó con adb por wifi (`adb tcpip`); se quita solo al
   reiniciarlo.

@@ -10,7 +10,7 @@ estudio, un **panel web** con la plantilla y los planos. Android, fuera (sin LiD
 sobremesa, mismas rutas, sincronizados con Syncthing), varias sesiones de Claude a la vez y un panel que las lanza.
 Al empezar, la sesión recibe en qué equipo corre: lo que abra (ventanas, navegador, portapapeles) pasa en ese equipo, y
 Jose puede estar escribiendo desde otro. Un dueño por repo: no se cambia un repo donde vive otra sesión, y lo que haya
-que pedirle va por el buzón de la raíz (`herramientas/organizacion/buzon.py`), nunca copiando y pegando. Normas:
+que pedirle va por el buzón (`C:/Users/jgont/lab/herramientas/organizacion/buzon.py`), nunca copiando y pegando. Normas:
 `C:\Users\jgont\GontanLabs\CLAUDE.md` › «Varias sesiones a la vez»; mapa de las piezas: `docs/organizacion/SISTEMA.md`
 de la raíz. En el ROADMAP, cada fase y tarea lleva su marca: ✅ hecho, 🔄 en marcha, ⏳ por hacer (las lee la pestaña
 «Plan» del panel). No se para sin motivo: solo si hace falta Jose; si no, se sigue con el «Siguiente paso».
@@ -49,6 +49,19 @@ desarrolla aquí «al menos en inicio» y se traspasa a VLANC cuando toque. Sus 
   guarda ni se da nada por terminado.
 - **Tarea grande:** antes de programar, `docs/specs/<tarea>.md` aprobado por Jose.
 - Comprobaciones propias: `PROPIAS` en `scripts/comprobar.py`; dependencias de la CI en `requirements-ci.txt`.
+
+## Trampas
+
+- **Los datos del banco no viajan:** `levantamientos/arkitscenes/` está fuera de Syncthing (`.stignore` de la raíz).
+  Si faltan en un equipo, `python banco/descargar.py 11` baja otra vez las mismas once casas (más `metadata.csv` y
+  `mapping.csv`: `prototipo/banco/README.md`). La copia del autónomo tampoco los tiene.
+- **La plantilla y la configuración del estudio viven fuera del repo** (`~/.croquis/estudio.json`): sin ellas no salen
+  las láminas completas; los tests no las necesitan.
+- **Lo que hace el autónomo queda en su copia** (`C:/GontanLabs-tareas/copias/croquis`, rama `auto/<tarea>`), no en
+  este repo: se trae con `git fetch <copia> auto/<tarea>` y `cherry-pick`, y se pasa `comprobar.py` a mano (el
+  `cherry-pick` no lanza el pre-commit).
+- **Piezas sueltas no son avance:** una función del banco cuenta cuando está conectada a `paso3.py` o `todo.py` y
+  ha cambiado el porcentaje medido.
 
 ## Documentos
 

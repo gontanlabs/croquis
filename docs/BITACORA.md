@@ -2,6 +2,27 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 · Auditoría de lab: el veredicto, al banco
+
+- **Inicio:** `5f6620d`. Encargo de lab por el buzón (id 20261230-123958-85a19f; auditoría
+  `C:\Users\jgont\lab\docs\auditoria\2026-12-30-productos.md`, sección «Croquis»).
+- **Entre el 22-12 y hoy (autónomo, 14 commits):** tests de la vivienda, de `prueba_casa` y del paso 4 (medidas de
+  láser por estancia); en el banco, `sesgo.py`, `continuidad.py`, `elegir_cara.py` e `informe_casas.py`, sueltas.
+- **cro 1, hecho:** el veredicto ya no espera a la casa de Jose: sale del banco. La prueba en casa pasa a «Pendiente de
+  Jose» como confirmación, con su fecha (desde el 26-11).
+- **cro 2, en marcha:** las cuatro piezas, conectadas al paso 3 como opciones (`f8c0c4f`); `todo.py` mide cuatro
+  variantes (tal cual, con sesgo corregido, sin reflejos y las dos) y `--informe` da la tabla por casas. Test nuevo
+  con un espejo inventado: sin la opción, la cara se va 30 cm al reflejo; con ella, se queda en la pared. Los datos del
+  banco no estaban en el sobremesa: bajando otra vez las once casas.
+- **cro 3, hecho:** el «Por decidir» técnico, decidido (números internos, secciones, tecnología, identificador); de
+  Jose solo queda qué precisión se promete, que se le sube con la cifra del banco (lo junta lab).
+- **cro 4, hecho en parte:** esta entrada; `CLAUDE.md` con la ruta del buzón en lab y una sección «Trampas». Falta el
+  `docs/ARRANQUE.md` retroactivo, que aprueba el jefe del equipo.
+- **cro 5 y tarea `0a6a0fc6`:** el cuadro de superficies estaba hecho en la copia del autónomo y solo fallaba el
+  criterio («… y python scripts/comprobar.py», con la «y» como argumento). Traído a `main` (`17ff3df`) con el test y
+  `comprobar.py` en verde. El criterio es del motor: se le dice a lab.
+- **Siguiente:** acabar la descarga, `python banco/todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
+
 ## 2026-12-22 · Conexiones entre chats (buzón)
 
 - **Hecho:** `docs/CONEXIONES.md` (L-060, encargos de la raíz y de lab): no ofrece nada a otros chats (la copia de
