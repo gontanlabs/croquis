@@ -1,6 +1,7 @@
 {
   "_nota": "Ejemplo. La de verdad va en ~/.croquis/estudio.json, fuera del repo, con los nombres de la plantilla de cada estudio.",
   "plantilla": "~/.croquis/plantilla.dxf",
+  "plumillas": "~/.croquis/plumillas.ctb",
   "capas": {
     "muro": "Muros",
     "tabique": "Tabiques",

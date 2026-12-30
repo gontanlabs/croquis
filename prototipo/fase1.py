@@ -16,7 +16,7 @@ que no cuadran) no entra en el ajuste y va a `sospechosas`: «vuelve a medirla»
 
 `respuestas.json`: las de `estado.json` del servidor (`{"luz-x:SALÓN": 5.0, "altura:SALÓN": 2.5, "grosor:0": 0.1}`),
 con los id de `ipad._tareas`. `--plantilla-minima` dibuja en una plantilla de prueba (`plantilla_minima.py`) en vez de
-la del estudio; `--pdf` imprime además las cuatro láminas con AutoCAD (`imprimir.py`).
+la del estudio; `--pdf` imprime además las láminas en PDF (`imprimir.py`, sin AutoCAD).
 """
 from __future__ import annotations
 

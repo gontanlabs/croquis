@@ -1,7 +1,17 @@
-"""Imprime láminas de un DXF a PDF con la consola de AutoCAD (sin abrir AutoCAD), con la configuración de página de
-cada lámina (impresora «DWG To PDF» y las plumillas del estudio).
+"""Imprime láminas de un DXF a PDF, una hoja por presentación, con su papel y las plumillas del estudio.
+
+Dos motores (`docs/specs/pdf-sin-autocad.md`):
+- `'ezdxf'`: lo hace el programa (ezdxf y PyMuPDF), sin AutoCAD: papel, márgenes, origen y escala de la presentación, y
+  grosor y color de cada línea según el `.ctb` del estudio (`~/.croquis/estudio.json` › `plumillas`, o el que nombre la
+  presentación, buscado junto a la plantilla).
+- `'autocad'`: la consola de AutoCAD (sin abrir AutoCAD), con la configuración de página de cada lámina (impresora
+  «DWG To PDF»).
+Sin decir motor, ezdxf (cumple el listón de la spec en las seis hojas de la casa del 21-11, 31-12); `CROQUIS_MOTOR=autocad`
+lo cambia sin tocar a quien llama. AutoCAD saca los grosores algo más finos que el `.ctb` (su controlador de PDF los
+redondea a 1/600″: 0,80 → 0,72 mm); ezdxf, los de la tabla.
 
     python imprimir.py salida/vivienda.dxf "EA01 - Distribucion" "EA02 - Cotas" ...
+    python imprimir.py --motor ezdxf salida/vivienda.dxf "EA01 - Distribucion"
 """
 from __future__ import annotations
 
@@ -11,8 +21,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
-
 
 
 def _accore() -> Path:
@@ -27,14 +37,26 @@ def _accore() -> Path:
 ACCORE = _accore()
 
 
-def imprimir(dxf, laminas, carpeta=None) -> list[Path]:
+def _nombre_pdf(dxf: Path, carpeta: Path, lam: str) -> Path:
+    corto = re.sub(r'[^A-Za-z0-9]+', '-', lam).strip('-').lower()
+    return carpeta / f'{dxf.stem}-{corto}.pdf'
+
+
+def imprimir(dxf, laminas, carpeta=None, motor=None, plumillas=None) -> list[Path]:
+    """Un PDF por lámina, `<dxf>-<lámina>.pdf`, en `carpeta` (la del DXF si no se dice); devuelve los que salen.
+    `plumillas`: el `.ctb` (solo motor ezdxf); si no se da, el de la configuración del estudio."""
+    motor = motor or os.environ.get('CROQUIS_MOTOR') or 'ezdxf'
     dxf = Path(dxf).resolve()
     carpeta = Path(carpeta or dxf.parent).resolve()
+    carpeta.mkdir(parents=True, exist_ok=True)   # AutoCAD se queda esperando si la carpeta no existe
+    if motor == 'ezdxf':
+        return _imprimir_ezdxf(dxf, laminas, carpeta, plumillas)
+    if motor != 'autocad':
+        raise ValueError(f'motor desconocido: {motor}')
     pdfs = []
     lineas = ['FILEDIA', '0']
     for lam in laminas:
-        corto = re.sub(r'[^A-Za-z0-9]+', '-', lam).strip('-').lower()
-        pdf = carpeta / f'{dxf.stem}-{corto}.pdf'
+        pdf = _nombre_pdf(dxf, carpeta, lam)
         pdf.unlink(missing_ok=True)
         pdfs.append(pdf)
         ruta = str(pdf).replace('\\', '/')
@@ -51,6 +73,136 @@ def imprimir(dxf, laminas, carpeta=None) -> list[Path]:
     return [p for p in pdfs if p.exists()]
 
 
+def leer_ctb(ruta):
+    """La tabla de plumillas (`.ctb`) de AutoCAD. ezdxf la lee como UTF-8; las del estudio llevan tildes en cp1252
+    (la descripción), así que si falla se descomprime y se lee en cp1252."""
+    from ezdxf.addons import acadctb
+    try:
+        return acadctb.load(str(ruta))
+    except (UnicodeDecodeError, ValueError):
+        crudo = Path(ruta).read_bytes()
+        texto = zlib.decompress(crudo[60:]).rstrip(b'\0').decode('cp1252')
+        tabla = acadctb.ColorDependentPlotStyles()
+        tabla.parse(texto)
+        return tabla
+
+
+def _ruta_plumillas(doc, plumillas) -> Path | None:
+    """El `.ctb`: el que se pasa; si no, el de `~/.croquis/estudio.json` › `plumillas`; si no, el que nombra la
+    primera presentación que lo diga, buscado en la carpeta de la plantilla del estudio."""
+    if plumillas:
+        return Path(plumillas)                    # la que se pide: si no está, que falle
+    try:
+        import estudio
+        conf = estudio.leer_config(estudio.CONFIG) if estudio.CONFIG.exists() else {}
+    except (OSError, ValueError, KeyError):
+        conf = {}
+    if conf.get('plumillas'):
+        ruta = Path(os.path.expanduser(conf['plumillas']))
+        if ruta.exists():
+            return ruta
+        print(f'¡Ojo! No está el .ctb de la configuración ({ruta}).', file=sys.stderr)
+    if conf.get('plantilla'):
+        for lay in doc.layouts:
+            nombre = lay.dxf_layout.dxf.get('current_style_sheet', '')
+            if nombre.lower().endswith('.ctb'):
+                ruta = Path(conf['plantilla']).parent / nombre
+                if ruta.exists():
+                    return ruta
+    return None
+
+
+def _marcos_de_ventana(lay) -> None:
+    """AutoCAD imprime el borde de cada ventana (salvo que su capa no se imprima o esté apagada); ezdxf no lo dibuja. Se añade a la
+    presentación como un rectángulo en la capa y el color de la ventana, solo en memoria: el DXF no se guarda."""
+    for vp in lay.query('VIEWPORT'):
+        if vp.dxf.get('id', 0) == 1 or vp.dxf.width <= 0 or vp.dxf.height <= 0:
+            continue                       # la ventana de la propia hoja, no se dibuja
+        cx, cy = vp.dxf.center.x, vp.dxf.center.y
+        w, h = vp.dxf.width / 2, vp.dxf.height / 2
+        if vp.dxf.layer not in lay.doc.layers:
+            lay.doc.layers.add(vp.dxf.layer)   # AutoCAD la da por creada (color 7, se imprime); ezdxf la pinta en blanco
+        # AutoCAD lo imprime con el trazo más fino (0 mm), no con el grosor por defecto de la capa
+        atributos = {'layer': vp.dxf.layer, 'color': vp.dxf.get('color', 256), 'lineweight': 0}
+        lay.add_lwpolyline([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h)], close=True,
+                           dxfattribs=atributos)
+
+
+def _avisar_fuentes(doc) -> None:
+    """Las fuentes SHX de los estilos de texto que no están en este equipo: ezdxf las cambia por la TTF más parecida."""
+    from ezdxf.fonts import fonts
+    faltan = sorted({st.dxf.font for st in doc.styles if st.dxf.font.lower().endswith('.shx')
+                     and not fonts.font_manager.has_font(st.dxf.font)})
+    if faltan:
+        print(f'¡Ojo! Fuentes SHX que no están en este equipo: {", ".join(faltan)}; se imprimen con la TTF más '
+              'parecida.', file=sys.stderr)
+
+
+def _contexto(doc, tabla):
+    """El contexto de dibujo de ezdxf con una corrección: ezdxf toma el grosor del `.ctb` solo si el objeto tiene color
+    propio, y AutoCAD lo toma del color ya resuelto (el de la capa en «PorCapa», el del bloque en «PorBloque»). Todo lo
+    de Croquis va «PorCapa», así que sin esto el `.ctb` no cambiaría ningún grosor. El color sí lo resuelve bien.
+    export_mode: las capas marcadas «no imprimir» no salen, como en AutoCAD."""
+    from ezdxf.addons import acadctb
+    from ezdxf.addons.drawing import RenderContext
+
+    class Contexto(RenderContext):
+        def resolve_lineweight(self, entity, *, resolved_layer=None) -> float:
+            aci = self.resolve_pen(entity, resolved_layer=resolved_layer)
+            if 0 < aci < 256 and self.plot_styles[aci].lineweight != acadctb.OBJECT_LINEWEIGHT:
+                return max(0.01, self.plot_styles.get_lineweight(aci))
+            return super().resolve_lineweight(entity, resolved_layer=resolved_layer)
+
+    return Contexto(doc, ctb=tabla, export_mode=True) if tabla else RenderContext(doc, export_mode=True)
+
+
+def _imprimir_ezdxf(dxf: Path, laminas, carpeta: Path, plumillas) -> list[Path]:
+    """Cada hoja como la imprime AutoCAD con «Presentación» como área: el papel de la presentación, el origen del
+    papel en la esquina del área imprimible (márgenes más desfase de origen) y la escala de la presentación
+    (`scale_numerator` mm por `scale_denominator` unidades), sin encajar el dibujo a la página."""
+    import ezdxf
+    from ezdxf.addons.drawing import Frontend, config, layout, pymupdf
+    from ezdxf.math import BoundingBox2d
+
+    doc = ezdxf.readfile(dxf)
+    ruta_ctb = _ruta_plumillas(doc, plumillas)
+    if ruta_ctb is None:
+        print('¡Ojo! Sin plumillas del estudio (falta «plumillas» en la configuración): se imprime con el grosor y '
+              'el color de cada objeto.', file=sys.stderr)
+    tabla = leer_ctb(ruta_ctb) if ruta_ctb else None
+    _avisar_fuentes(doc)
+    cfg = config.Configuration(background_policy=config.BackgroundPolicy.WHITE,
+                               color_policy=config.ColorPolicy.COLOR,
+                               lineweight_policy=config.LineweightPolicy.ABSOLUTE)
+    pdfs = []
+    for lam in laminas:
+        lay = doc.layouts.get(lam)
+        d = lay.dxf_layout.dxf
+        if d.plot_rotation:
+            raise NotImplementedError(f'{lam}: hoja girada ({d.plot_rotation * 90}°), aún no se imprime sin AutoCAD')
+        # milímetros de papel por unidad de la presentación
+        mm = d.scale_numerator / d.scale_denominator if d.scale_denominator else 1.0
+        ancho = d.paper_width - d.left_margin - d.right_margin
+        alto = d.paper_height - d.bottom_margin - d.top_margin
+        x0, y0 = -d.plot_origin_x_offset / mm, -d.plot_origin_y_offset / mm
+        caja = BoundingBox2d([(x0, y0), (x0 + ancho / mm, y0 + alto / mm)])
+        pagina = layout.Page(d.paper_width, d.paper_height, layout.Units.mm,
+                             margins=layout.Margins(top=d.top_margin, right=d.right_margin,
+                                                    bottom=d.bottom_margin, left=d.left_margin))
+        ajustes = layout.Settings(fit_page=False, scale=mm, crop_at_margins=True, min_stroke_width=0)
+        _marcos_de_ventana(lay)
+        fondo = pymupdf.PyMuPdfBackend()
+        Frontend(_contexto(doc, tabla), fondo, config=cfg).draw_layout(lay)
+        pdf = _nombre_pdf(dxf, carpeta, lam)
+        pdf.write_bytes(fondo.get_pdf_bytes(pagina, settings=ajustes, render_box=caja))
+        pdfs.append(pdf)
+    return pdfs
+
+
 if __name__ == '__main__':
-    for p in imprimir(sys.argv[1], sys.argv[2:]):
+    args = sys.argv[1:]
+    motor = None
+    if args[:1] == ['--motor']:
+        motor, args = args[1], args[2:]
+    for p in imprimir(args[0], args[1:], motor=motor):
         print(p)

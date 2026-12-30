@@ -23,7 +23,7 @@ en muchos casos distintos y tiene un criterio de aceptación con números. Si no
 | 2. Encaje | nube LiDAR + esqueleto | nube en coordenadas de la planta | `alinear.py`: 42 % de puntos a <3 cm, error mediano 3,6 cm en el salón |
 | 3. Corrección | nube encajada + esqueleto | caras reales de cada pared y sus extras | `detectar.py`: primer intento, **no fiable** (puertas tomadas por huecos, un mueble por pilar) |
 | 4. Medidas guiadas | planta corregida + confianza de cada dato | la lista mínima de medidas; ajuste a ±5 mm por estancia, puertas y grosores, y ±1 cm la casa entera | `ipad.py` pide medidas fijas por estancia; aún no ajustan el dibujo |
-| 5. Planos | planta ajustada | EA.01–EA.04 en la plantilla, DXF y PDF | `planos.py` + `imprimir.py` (AutoCAD) |
+| 5. Planos | planta ajustada | EA.01–EA.04 en la plantilla, DXF y PDF | `planos.py` + `imprimir.py` (ezdxf, sin AutoCAD) |
 
 **Entradas en esta fase (sin pagar nada):** el iPad captura con OpenPlan3D Capture (`room.json`) y con SiteScape (nube
 PLY). Lo sube al PC con la página del servidor local. SiteScape solo pone datos de prueba: el programa lee un PLY

@@ -19,7 +19,9 @@ El ajuste de Croquis en Python, antes de llevarlo a Android.
   la casa, margen de cada cota y «≈» en las que pasan de ±5 mm. Lo usa también `ipad.planos` con las respuestas
   guardadas. Test: `../tests/test_fase1.py`, con un piso inventado.
 - `plantilla_minima.py`: una plantilla de prueba con lo justo para las láminas, para cuando no está la del estudio.
-- `imprimir.py <dxf> <láminas…>`: PDF con la consola de AutoCAD y las plumillas del estudio.
+- `imprimir.py [--motor ezdxf|autocad] <dxf> <láminas…>`: PDF de cada lámina con las plumillas del estudio, sin
+  AutoCAD (ezdxf; el `.ctb`, en `~/.croquis/estudio.json` › `plumillas`). Con `--motor autocad`, la consola de AutoCAD.
+- `comparar_pdf.py <a.pdf> <b.pdf> [--png dif.png]`: cuánto coincide lo dibujado en dos PDF (el listón de la spec).
 
 ## Protocolo de campo (láser de mano y cinta)
 
