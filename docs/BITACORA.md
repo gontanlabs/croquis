@@ -13,7 +13,14 @@ Una entrada por sesión, la más reciente arriba.
   conectado a `ipad.planos` y a `fase1.py`, con un piso inventado y una plantilla mínima en el test.
 - **Aprobada por el jefe del equipo** con dos recortes: la plantilla mínima con tope de una hora, y sin medidas el
   modelo queda como hoy (test que lo fija).
-- **Siguiente:** programarla en una sesión, paso a paso con `comprobar.py`, y el `revisor` al acabar.
+- **Programada** (`5724ce9`): `fase1.py` (ajuste por ejes, margen de cada cota, aviso de luces que no cuadran),
+  `roomplan.importar(ajuste=…)`, «≈» en `dibujar_planta`, `ipad.planos` con las respuestas guardadas,
+  `plantilla_minima.py` y `tests/test_fase1.py` (8 tests, piso inventado). Arreglo de paso: las esquinas de las
+  estancias de un escaneo salían redondeadas 2 cm y sus cotas medían 4 cm de menos.
+- **Casa del 21-11 con medidas inventadas** (`prototipo/salida/fase1/`, fuera de git): DXF sin errores de auditoría,
+  60 cotas (26 con «≈», las de paredes sin medir) y cada estancia con las luces del láser. PDF sin probar: el
+  sobremesa tiene AutoCAD 2026 y `imprimir.py` busca el 2027; la plantilla mínima no lleva configuración de página.
+- **Siguiente:** el `revisor` sobre `git diff ec1835d..HEAD` y arreglar lo aceptado.
 
 ## 2026-12-30 · Auditoría de lab: el veredicto, al banco
 
