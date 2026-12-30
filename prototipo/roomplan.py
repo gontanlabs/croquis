@@ -2,7 +2,8 @@
 
 Correcciones automáticas (lo que el escaneo hace mal y un delineante corregiría sin preguntar):
 - Gira la casa para que sus paredes queden a escuadra con los ejes, y pone exactamente a escuadra las que se desvían
-  menos de 6° (las que se desvían más se respetan: pueden ser de verdad).
+  menos de 6° (las que se desvían más se respetan: pueden ser de verdad). Por cada una de esas, el iPad pregunta si va
+  en diagonal, recta o no existe (`giros`, `_enderezar`): el escaneo hace diagonales falsas (`docs/DISENO.md` › Giro).
 - Une los tramos alineados de una misma pared y alarga o recorta los extremos hasta la pared vecina (sin huecos entre
   habitaciones ni zigzags).
 - Grosores: los tabiques (pared entre dos estancias) 10 cm centrados; las fachadas (con una estancia a un lado) 30 cm
@@ -28,6 +29,7 @@ ALINEADAS = 0.06        # m: dos tramos paralelos a menos de esto son la misma p
 HUECO = 0.40            # m: huecos entre tramos o hasta la pared vecina que se cierran
 TABIQUE = 0.10
 FACHADA = 0.30
+DIAGONAL, RECTA, NO_HAY = 'En diagonal', 'Recta', 'No hay pared'     # respuestas del iPad a `giro:<id de la pared>`
 NOMBRES = {'livingRoom': 'SALÓN', 'kitchen': 'COCINA', 'bathroom': 'BAÑO', 'bedroom': 'DORMITORIO',
            'diningRoom': 'COMEDOR', 'unidentified': 'ESTANCIA'}
 
@@ -64,9 +66,16 @@ def _orientacion(r):
         T = _T(w)
         angs.append(math.atan2(-T[2, 0], T[0, 0]) % (math.pi / 2))
         pesos.append(w['dimensions'][0])
-    # media circular con periodo 90°
-    z = sum(p * complex(math.cos(4 * a), math.sin(4 * a)) for a, p in zip(angs, pesos))
-    return math.atan2(z.imag, z.real) / 4
+    # media circular con periodo 90°; después, otra vez solo con las que van casi a escuadra (una pared torcida no gira
+    # la casa entera)
+    media = None
+    for _ in range(2):
+        z = sum(p * complex(math.cos(4 * a), math.sin(4 * a)) for a, p in zip(angs, pesos)
+                if media is None or abs((a - media + math.pi / 4) % (math.pi / 2) - math.pi / 4) < math.radians(ESCUADRA))
+        if z == 0:
+            break
+        media = math.atan2(z.imag, z.real) / 4
+    return media or 0.0
 
 
 def _girar(p, ang):
@@ -74,8 +83,10 @@ def _girar(p, ang):
     return np.array([c * p[0] - s * p[1], s * p[0] + c * p[1]])
 
 
-def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None):
-    """`correcciones`: lo que detecta `detectar.paredes` (huecos y salientes por pared), para aplicarlo solo.
+def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None, giros=None):
+    """`giros`: lo que contestó el iPad de cada pared fuera de escuadra (`{id de RoomPlan: RECTA | DIAGONAL | NO_HAY}`;
+    si no se da, el de `ajuste['giros']`). Sin respuesta, la pared se queda como la da el escaneo.
+    `correcciones`: lo que detecta `detectar.paredes` (huecos y salientes por pared), para aplicarlo solo.
     `nube`: puntos LiDAR en coordenadas de esta planta (x, y, altura sobre el suelo; ver alinear.alinear_a_planta).
     Con ella, cada pared se lleva a la cara real que ve la nube y se añaden sus huecos y pilares (`_con_nube`).
     `ajuste`: lo que da `fase1.ajustar` con las medidas del láser (posición y grosor de cada pared, alturas, fachada y
@@ -104,6 +115,8 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None)
     if nube is not None:
         informe_nube, extras = _con_nube(r, ang, paredes, nube)
     lista = _unir(list(paredes.values()))
+    if _enderezar(lista, giros if giros is not None else (ajuste or {}).get('giros') or {}):
+        lista = _unir(lista)
     _cerrar(lista)
     lista += _puentes(lista)
     for i, p in enumerate(lista):
@@ -184,6 +197,59 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None)
     for ex in extras:
         pl.sumar(ex, desplazar)
     return pl
+
+
+def torcida(p):
+    """La pared no va a escuadra con los ejes de la casa."""
+    d = p.b - p.a
+    return min(abs(d[0]), abs(d[1])) > 1e-6 * max(p.largo, 1e-9)
+
+
+def _enderezar(lista, giros, toca=0.15):
+    """Aplica lo que contestó el iPad de cada pared torcida (después de `_unir`: cada pared, entera). NO_HAY: se quita.
+    RECTA: se pone a escuadra, en el eje más cercano. Si cada extremo llega al extremo de una pared paralela a ella (la
+    pared torcida las une), las tres pasan a una sola recta (la media por largo de las dos; el láser la coloca después,
+    con el salto entre las dos como duda del escaneo: `salto`) y el siguiente `_unir` las junta; si no, gira sobre el extremo que toca otra pared, o sobre su centro. Dice si ha
+    cambiado algo."""
+    cambiado = False
+    for p in list(lista):
+        resp = next((giros[i] for i in getattr(p, 'ids', []) if i in giros), None)
+        if resp not in (RECTA, NO_HAY) or not torcida(p):
+            continue
+        cambiado = True
+        if resp == NO_HAY:
+            lista.remove(p)
+            continue
+        d = p.b - p.a
+        k = 1 if abs(d[0]) >= abs(d[1]) else 0         # la coordenada fija: y si queda horizontal, x si vertical
+        otras = [q for q in lista if q is not p]
+
+        def paralela(e):
+            cand = [(min(np.linalg.norm(q.a - e), np.linalg.norm(q.b - e)), id(q), q) for q in otras
+                    if abs(q.a[k] - q.b[k]) < 1e-6]
+            cand = [c for c in cand if c[0] < toca]
+            return min(cand)[2] if cand else None
+
+        pa, pb = paralela(p.a), paralela(p.b)
+        if pa is not None and pb is not None and pa is not pb:
+            c = (pa.a[k] * pa.largo + pb.a[k] * pb.largo) / (pa.largo + pb.largo)
+            salto = abs(pa.a[k] - pb.a[k])               # lo que no se sabe de dónde va: el ajuste lo tiene en cuenta
+            for q in (pa, pb, p):
+                q.a, q.b = q.a.copy(), q.b.copy()
+                q.a[k] = q.b[k] = c
+                q.salto = max(getattr(q, 'salto', 0.0), salto)
+            continue
+        da = min((q.linea().distance(Point(*p.a)) for q in otras), default=9.0)
+        db = min((q.linea().distance(Point(*p.b)) for q in otras), default=9.0)
+        if min(da, db) < toca:                           # gira sobre el extremo que toca otra pared
+            fijo = p.a if da <= db else p.b
+        else:                                            # sobre su centro
+            fijo = (p.a + p.b) / 2
+        p.a, p.b = p.a.copy(), p.b.copy()
+        p.a[k] = p.b[k] = fijo[k]
+        if p.largo < 0.02:
+            lista.remove(p)
+    return cambiado
 
 
 def luz(est, eje):
@@ -292,6 +358,7 @@ def _unir(lista):
                     continue
                 nueva = Pared(p.a + p.u * t[0], p.a + p.u * t[-1], max(p.alto, q.alto), None)
                 nueva.ids = p.ids + q.ids
+                nueva.salto = max(getattr(p, 'salto', 0.0), getattr(q, 'salto', 0.0))
                 lista[i] = nueva
                 del lista[j]
                 cambiado = True

@@ -7,7 +7,8 @@ cuadrados lineales con:
 - cada luz del láser entre las dos caras que corta (σ = 2 mm: GLM 40-31 tecleado, ±1,5 mm de ficha más el apoyo);
 - el grosor de tabique medido con cinta en una puerta (σ = 2 mm).
 La covarianza da el margen de cada cota (`roomplan._Planta.margen`): las que pasan de ±5 mm salen con «≈» (C-015).
-Las paredes que no van a escuadra se quedan como el escaneo, y sus cotas con «≈». Una luz que no cuadra con el escaneo
+Las paredes que no van a escuadra se quedan como el escaneo, y sus cotas con «≈», salvo que el iPad diga que son rectas
+o que no existen (`giro:<id>`, `roomplan._enderezar`): entonces se enderezan antes del ajuste. Una luz que no cuadra con el escaneo
 (más de 13 cm), que no acaba en paredes a escuadra o que no cuadra con las demás luces (más de 3σ del láser; todas las
 que no cuadran) no entra en el ajuste y va a `sospechosas`: «vuelve a medirla». Sus cotas salen así con «≈».
 
@@ -45,14 +46,18 @@ def _numero(v):
 def ajustar(r, respuestas: dict) -> dict:
     """El ajuste que se pasa a `roomplan.importar(r, ajuste=…)`: posición y grosor de cada pared, alturas, fachada,
     covarianzas por eje y las luces que no cuadran con el escaneo."""
-    pl0 = roomplan.importar(r)
-    res = {k: _numero(v) for k, v in (respuestas or {}).items()}
+    giros = {k.split(':', 1)[1]: v for k, v in (respuestas or {}).items() if k.startswith('giro:')}
+    pl0 = roomplan.importar(r, giros=giros)          # las paredes torcidas, como las contestó el iPad
+    res = {k: _numero(v) for k, v in (respuestas or {}).items() if not k.startswith('giro:')}
     grosores = {}
     for k, v in res.items():
         if k.startswith('grosor:') and v and v > 0:
             i = int(k.split(':', 1)[1])
             if i < len(pl0.puertas) and pl0.puertas[i].get('pared') is not None:
                 grosores[pl0.puertas[i]['pared']] = v
+    # Lo que se fía del escaneo cada pared: una enderezada (roomplan._enderezar) puede ir en cualquier punto del salto
+    # entre los dos tramos que unía
+    sigma = {p.indice: float(np.hypot(SIGMA_ESCANEO, getattr(p, 'salto', 0.0) / 2)) for p in pl0.paredes}
     # Las luces: entre las dos caras que corta el segmento que pidió Croquis (el de `ipad._tareas`)
     luces, sospechosas = {0: [], 1: []}, []
     for n, est in pl0.estancias.items():
@@ -65,11 +70,12 @@ def ajustar(r, respuestas: dict) -> dict:
             if ca is None or cb is None:
                 sospechosas.append({'id': f'{clave}:{n}', 'valor': v, 'sin_cara': True})   # no acaba en paredes a escuadra
                 continue
-            if abs(v - (b - a)) > NO_CUADRA:   # no cuadra con el escaneo (o una errata: «5000»): fuera del ajuste
+            duda = max(sigma[k[1]] for k, _ in ca + cb if k[0] == 'pos') / SIGMA_ESCANEO
+            if abs(v - (b - a)) > NO_CUADRA * duda:   # no cuadra con el escaneo (o una errata: «5000»): fuera del ajuste
                 sospechosas.append({'id': f'{clave}:{n}', 'valor': v, 'escaneo': round(b - a, 3)})
                 continue
             luces[eje].append((cb, ca, v, f'{clave}:{n}'))
-    out = {'paredes': {}, 'cov': {}, 'sospechosas': sospechosas,
+    out = {'paredes': {}, 'cov': {}, 'sospechosas': sospechosas, 'giros': giros,
            'puntos': {n: tuple(e.representative_point().coords[0]) for n, e in pl0.estancias.items()},
            'alturas': {k.split(':', 1)[1]: v for k, v in res.items() if k.startswith('altura:') and v and v > 0},
            'fachada': res.get('fachada') if (res.get('fachada') or 0) > 0 else None}
@@ -82,7 +88,7 @@ def ajustar(r, respuestas: dict) -> dict:
         filas, b, w = [], [], []
         for p in mias:                         # lo que dice el escaneo
             f = np.zeros(len(claves)); f[idx[('pos', p.indice)]] = 1
-            filas.append(f); b.append(p.a[eje]); w.append(SIGMA_ESCANEO ** -2)
+            filas.append(f); b.append(p.a[eje]); w.append(sigma[p.indice] ** -2)
             if p.tipo == 'tabique':
                 f = np.zeros(len(claves)); f[idx[('grosor', p.indice)]] = 1
                 g = grosores.get(p.indice)

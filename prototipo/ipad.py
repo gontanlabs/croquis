@@ -16,6 +16,8 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
+from shapely.geometry import Point
+
 import roomplan
 
 
@@ -56,9 +58,10 @@ def _carpeta(datos, ident):
 def vista(datos: Path, ident: str):
     c = _carpeta(datos, ident)
     estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
-    pl = roomplan.importar(roomplan.leer(c / 'room.json'))
-    tareas = _tareas(pl)
     hechas = estado['respuestas']
+    r = roomplan.leer(c / 'room.json')
+    pl = roomplan.importar(r, giros=giros(hechas))           # con las paredes torcidas que ya ha contestado
+    tareas = _tareas(pl, r)
     return {
         'id': ident, 'nombre': estado['nombre'],
         'estancias': {n: [list(map(lambda v: round(v, 3), q)) for q in e.exterior.coords] for n, e in pl.estancias.items()},
@@ -74,8 +77,25 @@ def _poligonos(g):
     return [[[round(x, 3), round(y, 3)] for x, y in p.exterior.coords] for p in gs if not p.is_empty]
 
 
-def _tareas(pl):
+def giros(respuestas):
+    """Las respuestas `giro:<id de la pared>` del iPad, para `roomplan.importar(giros=…)`."""
+    return {k.split(':', 1)[1]: v for k, v in (respuestas or {}).items() if k.startswith('giro:')}
+
+
+def _tareas(pl, r=None):
     t = []
+    # Primero, las paredes torcidas (el escaneo hace diagonales falsas): la respuesta cambia las luces que se piden
+    con_hueco = {d.get('parentIdentifier') for k in ('doors', 'openings', 'windows') for d in (r or {}).get(k, [])}
+    for p in pl.paredes:
+        if not roomplan.torcida(p) or len(p.ids) != 1:   # las de un solo tramo de RoomPlan (no los puentes)
+            continue
+        m = Point(*((p.a + p.b) / 2))
+        est = min(pl.estancias, key=lambda n: pl.estancias[n].distance(m)) if pl.estancias else None
+        opciones = [roomplan.DIAGONAL, roomplan.RECTA] + ([] if p.ids[0] in con_hueco else [roomplan.NO_HAY])
+        t.append({'id': f'giro:{p.ids[0]}', 'estancia': est, 'tipo': 'opcion', 'segmento': [list(p.a), list(p.b)],
+                  'texto': f'Esta pared sale torcida en el escaneo ({p.largo:.2f} m). ¿Cómo es?'.replace('.', ',', 1),
+                  'ayuda': 'Mírala: el escáner a veces tuerce una pared recta, sobre todo junto a una puerta.',
+                  'opciones': opciones})
     for n, e in sorted(pl.estancias.items(), key=lambda kv: -kv[1].area):
         if n.startswith('ARMARIO'):
             continue

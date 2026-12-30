@@ -35,7 +35,8 @@ Una sesión (unas 4 horas de trabajo). Si se pasa, se para y se vuelve a dar for
      (la misma convención que `_Planta`), con σ = 2 mm (GLM 40-31 tecleado, ±1,5 mm de ficha más el apoyo);
    - el grosor de tabique medido con cinta en una puerta sustituye al `TABIQUE` de 10 cm en esa pared.
    La covarianza da el margen de cada línea. Las paredes que no están a escuadra se quedan como las da el escaneo,
-   con su margen de escaneo.
+   con su margen de escaneo, salvo que el iPad diga que son rectas o que no existen (añadido el 30-12: `giro:<id>`,
+   `roomplan._enderezar`; la recta que une dos tramos paralelos entra con el salto entre ellos como duda).
 2. **El modelo con lo ajustado**: `roomplan.importar` acepta `ajuste=` (las coordenadas nuevas de cada línea y los
    grosores) y construye la `_Planta` con ellas; la altura medida sustituye a la del escaneo en su estancia.
 3. **Cada cota dice si cumple**: la planta expone `margen(a, b)` (95 %, de la covarianza); `dibujar_planta` escribe
@@ -51,7 +52,7 @@ Una sesión (unas 4 horas de trabajo). Si se pasa, se para y se vuelve a dar for
 
 ## Límites y lo que queda fuera
 
-- Fuera: paredes que no van a escuadra (se quedan como el escaneo, marcadas «≈»); huecos y pilares con la nube
+- Fuera: paredes en diagonal de verdad (se quedan como el escaneo, marcadas «≈»); huecos y pilares con la nube
   (`roomplan.py nube=`, no fiable); elegir secciones y alzados solos (C-007, sigue `prueba_roomplan.elegir`); el PDF
   sin AutoCAD (fase 5); la app (fase 2).
 - La plantilla real del estudio no está en el sobremesa: la prueba con ella y la casa del 21-11, como confirmación
