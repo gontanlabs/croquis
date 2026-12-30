@@ -130,16 +130,19 @@ def planta(r, respuestas: dict, desplazar=(0.0, 0.0)):
 
 
 def laminas(r, respuestas: dict, salida, conf=None, cajetin=None):
-    """DXF con las cuatro láminas (distribución, cotas, alzado y sección) del escaneo ajustado con el láser."""
+    """DXF con las láminas (distribución, cotas, alzados y secciones, C-007) del escaneo ajustado con el láser. En
+    `aj['hojas']`, las presentaciones por imprimir; en `aj['sin_sitio']`, las cotas y vistas que no caben."""
     from planos import laminas as _laminas
-    from prueba_roomplan import elegir
+    from vistas import elegir
     aj = ajustar(r, respuestas)
     seccion, alzado = elegir(roomplan.importar(r, ajuste=aj))
     caj = cajetin or {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
                       'direccion': ''}
     aj['sin_sitio'] = []                     # cotas que no caben en la planta sin pisar otras
+    aj['hojas'] = []
     dxf = _laminas(None, salida, caj, seccion, alzado, conf=conf,
-                   crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj), avisos=aj['sin_sitio'])
+                   crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj), avisos=aj['sin_sitio'],
+                   hojas=aj['hojas'])
     return dxf, aj
 
 
@@ -165,13 +168,14 @@ def main(argv):
             print(f'¡Ojo! {s["id"]} = {s["valor"]:.3f} no cuadra con las demás medidas (el modelo da '
                   f'{s["modelo"]:.3f}): vuelve a medirla, o la de la estancia de al lado.')
     for c in aj['sin_sitio']:
-        print(f'¡Ojo! {c}: no cabe sin pisar otras y no se ha dibujado.')
+        if isinstance(c, dict) and c.get('no_cabe'):
+            print(f'¡Ojo! {c["vista"]}: es más grande que su lámina a 1/50.')
+        else:
+            print(f'¡Ojo! {c}: no cabe sin pisar otras y no se ha dibujado.')
     print(f'Láminas: {dxf}')
     if '--pdf' in argv:
-        from estudio import leer_config
         from imprimir import imprimir
-        lam = (conf or leer_config())['laminas']
-        for p in imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')]):
+        for p in imprimir(dxf, aj['hojas']):
             print(f'PDF: {p}')
     return 0
 

@@ -145,7 +145,7 @@ def planos(datos: Path, ident: str):
     import imprimir
     import planos as _planos
     from fase1 import ajustar
-    from prueba_roomplan import elegir
+    from vistas import elegir
     c = _carpeta(datos, ident)
     estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
     r = roomplan.leer(c / 'room.json')
@@ -154,10 +154,10 @@ def planos(datos: Path, ident: str):
     caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
            'direccion': estado['nombre']}
     conf = estudio.leer_config()
+    hojas = []
     dxf = _planos.laminas(None, c / 'estado-actual.dxf', caj, seccion, alzado, conf=conf,
-                          crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
-    lam = conf['laminas']
-    pdfs = imprimir.imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')])
+                          crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj), hojas=hojas)
+    pdfs = imprimir.imprimir(dxf, hojas)
     base = c.relative_to(datos.resolve()).as_posix()
     # Las luces que no cuadran no han entrado en el ajuste (sus cotas llevan «≈»): se quitan de las respuestas para
     # que el iPad las vuelva a pedir, y se guardan aparte. Las que no acaban en paredes a escuadra no se repiten: medir

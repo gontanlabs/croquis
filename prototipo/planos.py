@@ -569,13 +569,14 @@ def dibujar_planta(msp, pl: Planta, conf, margenes=None, seccion=None):
         arco = [tuple(bis + r * (math.cos(t) * u + math.sin(t) * n)) for t in np.linspace(0, math.pi / 2, 12)]
         barridos.append(Polygon([tuple(bis)] + arco).buffer(0.05))
     omitidas = _cotas_y_nombres(msp, conf, pl, barridos)
-    if seccion:
-        (x0, y0), (x1, y1) = seccion['linea']
+    for sec in ([seccion] if isinstance(seccion, dict) else seccion or []):
+        (x0, y0), (x1, y1) = sec['linea']
         u = _u((x0, y0), (x1, y1))
-        for (x, y), letra, s in (((x0, y0), 'A', -1), ((x1, y1), "A'", 1)):
+        letra = sec.get('letra', 'A')
+        for (x, y), rot, s in (((x0, y0), letra, -1), ((x1, y1), letra + "'", 1)):
             q = np.array((x, y)) + u * s * 0.4
             msp.add_line((x, y), tuple(q), dxfattribs={'layer': c['textos'], 'color': 256, 'lineweight': 50})
-            _texto(msp, conf, letra, tuple(q + u * s * 0.25), alto=conf['altura_texto'] * 2)
+            _texto(msp, conf, rot, tuple(q + u * s * 0.25), alto=conf['altura_texto'] * 2)
     return omitidas
 
 
@@ -647,17 +648,34 @@ def _intervalos(geom, linea: LineString, origen, u):
     return sorted(out)
 
 
-def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
-    """Sección por `linea` (dos puntos de la planta), dibujada con su origen en `base`; `mirando` es el vector
-    (en planta) hacia el que se mira."""
-    c, cap = conf['capas'], conf['capas_alzado']
+def _orientar(linea, mirando):
+    """Origen, dirección y línea de una sección: de izquierda a derecha de quien mira hacia `mirando`."""
     o, f = np.array(linea[0], float), np.array(linea[1], float)
     m = np.array(mirando, float)
     derecha = np.array([m[1], -m[0]])          # lo que queda a la derecha de quien mira
     if (f - o) @ derecha < 0:
         o, f = f, o
-    u = (f - o) / np.linalg.norm(f - o)
-    ls = LineString([tuple(o), tuple(f)])
+    return o, (f - o) / np.linalg.norm(f - o), LineString([tuple(o), tuple(f)])
+
+
+def caja_seccion(pl, linea, mirando):
+    """(t0, t1, z0, z1) de lo que ocupa la sección dibujada desde su origen: lo cortado, sus cotas, nombres y título."""
+    o, u, ls = _orientar(linea, mirando)
+    ts = [t for g in (*pl.estancias.values(), pl.macizo) for iv in _intervalos(g, ls, o, u) for t in iv]
+    techo = max(e['altura'] for e in pl.viv.datos['estancias'].values())
+    return (min(ts) - 0.7, max(ts) + 0.7, -1.0, techo + 0.15) if ts else (0.0, ls.length, -1.0, techo + 0.15)
+
+
+def caja_alzado(pl, estancia, pared):
+    a, b = (np.array(pl.p[n] if isinstance(n, str) else n, float) for n in pared)
+    return (-0.15, float(np.linalg.norm(b - a)) + 1.3, -1.5, pl.viv.datos['estancias'][estancia]['altura'] + 0.15)
+
+
+def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
+    """Sección por `linea` (dos puntos de la planta), dibujada con su origen en `base`; `mirando` es el vector
+    (en planta) hacia el que se mira."""
+    c, cap = conf['capas'], conf['capas_alzado']
+    o, u, ls = _orientar(linea, mirando)
     alturas = {n: e['altura'] for n, e in pl.viv.datos['estancias'].items()}
     techo = max(alturas.values())
     bx, by = base
@@ -687,7 +705,25 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
     for pu in pl.puertas:
         for t0, t1 in _intervalos(pu['poligono'], ls, o, u):
             rect(t0, t1, pu['altura'], techo, cap['cortado'])
-    # Cada estancia cortada: suelo, techo (o falso techo), lo que se ve al fondo, nombre y cota de altura
+    # Puertas cortadas: su altura (C-007: que no quede ninguna medida por obtener), al lado de la estancia más ancha
+    tramos = sorted((t0, t1) for est in pl.estancias.values() for t0, t1 in _intervalos(est, ls, o, u))
+
+    def ancho_junto(t, lado):            # lo que mide la estancia cortada que empieza o acaba junto a `t`
+        cerca = [b - a for a, b in tramos if (abs(b - t) < 0.4 if lado < 0 else abs(a - t) < 0.4)]
+        return max(cerca, default=0.0)
+
+    cotas_puerta = []                    # dónde va cada una: (desde, hasta) a lo largo de la sección
+    for pu in pl.puertas:
+        for t0, t1 in _intervalos(pu['poligono'], ls, o, u):
+            izq = ancho_junto(t0, -1) >= min(1.0, ancho_junto(t1, 1))
+            borde, base = (t0, t0 - 0.25) if izq else (t1, t1 + 0.25)
+            cotas_puerta.append((min(borde, base) - 0.15, max(borde, base) + 0.15))
+            d = msp.add_linear_dim(base=P(base, 0), p1=P(borde, 0), p2=P(borde, pu['altura']), angle=90,
+                                   text=_texto_escaneo(pl), dimstyle=conf['estilo_cota'],
+                                   dxfattribs={'layer': c['cotas']})
+            d.render()
+    # Cada estancia cortada: suelo, techo (o falso techo), lo que se ve al fondo, nombre y cota de altura (junto a su
+    # borde izquierdo o, si ahí va la de una puerta, junto al derecho)
     for nom, est in pl.estancias.items():
         for t0, t1 in _intervalos(est, ls, o, u):
             h = alturas[nom]
@@ -697,7 +733,10 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
                 rect(t0, t1, h, techo, cap['lejos'], rellenar=False)
             _fondo(msp, pl, conf, nom, est, o, u, np.array(mirando, float), t0, t1, h, P)
             _texto(msp, conf, nom, P((t0 + t1) / 2, -0.35))
-            d = msp.add_linear_dim(base=P(t0 + 0.35, 0), p1=P(t0 + 0.15, 0), p2=P(t0 + 0.15, h), angle=90,
+            x, b = t0 + 0.15, t0 + 0.35
+            if any(a < t0 + 0.5 and t0 + 0.05 < z for a, z in cotas_puerta):
+                x, b = t1 - 0.15, t1 - 0.35
+            d = msp.add_linear_dim(base=P(b, 0), p1=P(x, 0), p2=P(x, h), angle=90,
                                    text=_texto_altura(pl, nom), dimstyle=conf['estilo_cota'],
                                    dxfattribs={'layer': c['cotas']})
             d.render()
@@ -785,12 +824,16 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
     d = msp.add_linear_dim(base=P(0, -0.85), p1=P(0, 0), p2=P(L, 0), angle=0, text=_texto_cota(pl, a, b),
                            dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
     d.render()
-    zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if z > 0]})
-    for z0, z1 in zip(zs, zs[1:]):
-        texto = _texto_altura(pl, estancia) if (z0, z1) == (0.0, h) else _texto_escaneo(pl)
-        d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90, text=texto,
-                               dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
-        d.render()
+    zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if 0 < z < h]})
+    if len(zs) > 2:                            # los tramos de los huecos, del escaneo
+        for z0, z1 in zip(zs, zs[1:]):
+            d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90, text=_texto_escaneo(pl),
+                                   dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
+            d.render()
+    d = msp.add_linear_dim(base=P(L + (0.85 if len(zs) > 2 else 0.45), 0), p1=P(L, 0), p2=P(L, h), angle=90,
+                           text=_texto_altura(pl, estancia), dimstyle=conf['estilo_cota'],
+                           dxfattribs={'layer': c['cotas']})
+    d.render()
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -847,11 +890,49 @@ def _cajetin(lay, conf, valores):
                         att.dxf.text = valores[clave]
 
 
-def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, conf: dict | None = None,
-            crear_planta=None, avisos: list | None = None):
-    """Dibuja planta, sección y alzado en la plantilla y la guarda en `salida` (DXF). `crear_planta(desplazar)`
-    sustituye a la planta de una vivienda medida (p. ej. la de un escaneo de RoomPlan, `roomplan.importar`). En
-    `avisos` se añaden las cotas de la planta que no caben sin pisar otras."""
+def _copiar_presentacion(doc, nombre, nuevo):
+    """Copia la presentación `nombre` (configuración de impresión, ventanas, rótulos y cajetín) como `nuevo`. Antes
+    que nada, la ventana de la hoja: AutoCAD toma la primera ventana de una presentación por la del papel."""
+    src = doc.layouts.get(nombre)
+    lay = doc.layouts.new(nuevo)
+    no = {'handle', 'owner', 'name', 'block_record_handle', 'taborder'}
+    for k, v in src.dxf_layout.dxf.all_existing_dxf_attribs().items():
+        if k not in no:
+            lay.dxf_layout.dxf.set(k, v)
+    lay.reset_main_viewport()
+    for e in src:
+        if not (e.dxftype() == 'VIEWPORT' and e.dxf.id == 1):
+            lay.add_entity(e.copy())
+    return lay
+
+
+def _repartir(cajas, ancho, alto, hueco=0.8):
+    """Reparte las vistas (cajas de ancho × alto) en filas dentro de ancho × alto, en las hojas que hagan falta.
+    Devuelve una lista de hojas; cada hoja, una lista de (índice, x, y) con la esquina de arriba a la izquierda de cada
+    caja respecto a la de arriba a la izquierda de la hoja."""
+    hojas, hoja, x, y, fila = [], [], 0.0, 0.0, 0.0
+    for i, (w, h) in enumerate(cajas):
+        if hoja and x + w > ancho:                        # fila nueva
+            x, y, fila = 0.0, y + fila + hueco, 0.0
+        if hoja and y + h > alto:                         # hoja nueva
+            hojas.append(hoja)
+            hoja, x, y, fila = [], 0.0, 0.0, 0.0
+        hoja.append((i, x, y))
+        x, fila = x + w + hueco, max(fila, h)
+    if hoja:
+        hojas.append(hoja)
+    return hojas
+
+
+def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | None = None,
+            crear_planta=None, avisos: list | None = None, hojas: list | None = None):
+    """Dibuja planta, secciones y alzados en la plantilla y la guarda en `salida` (DXF). `seccion` y `alzado`, uno o
+    una lista (`vistas.elegir`): van varios por lámina y, si no caben a 1/50, en copias de la lámina («… (2)»).
+    `crear_planta(desplazar)` sustituye a la planta de una vivienda medida (p. ej. la de un escaneo de RoomPlan,
+    `roomplan.importar`). En `avisos` se añaden las cotas de la planta que no caben sin pisar otras y las vistas más
+    grandes que su lámina; en `hojas`, los nombres de las presentaciones por imprimir, en orden."""
+    secciones = [seccion] if isinstance(seccion, dict) else list(seccion)
+    alzados = [alzado] if isinstance(alzado, dict) else list(alzado)
     conf = conf or leer_config()
     doc = ezdxf.readfile(conf['plantilla'])
     _sin_redondeo_cero(doc)
@@ -867,40 +948,72 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, c
     centro_viv = (pts.min(0) + pts.max(0)) / 2
     d = (cx - centro_viv[0], cy - centro_viv[1])
     pl = crear_planta(d) if crear_planta else Planta(viv, d)
-    linea = [(x + d[0], y + d[1]) for x, y in seccion['linea']]
-    omitidas = dibujar_planta(msp, pl, conf, seccion={'linea': linea})
+    secciones = [{**s, 'linea': [(x + d[0], y + d[1]) for x, y in s['linea']]} for s in secciones]
+    if len(secciones) == 1 and 'letra' not in secciones[0]:
+        secciones[0]['letra'] = 'A'
+    alzados = [{**a, 'pared': a['pared'] if isinstance(a['pared'][0], str)          # coordenadas: se desplazan
+                else [(q[0] + d[0], q[1] + d[1]) for q in a['pared']]} for a in alzados]
+    omitidas = dibujar_planta(msp, pl, conf, seccion=secciones)
     if avisos is not None:
         avisos.extend(omitidas)
-    x1, y1 = np.array([c for e in pl.estancias.values() for c in e.exterior.coords]).max(0)
+    pts = np.array([c for e in pl.estancias.values() for c in e.exterior.coords])
+    x1, y1 = pts.max(0)
     rellenar_cuadro(msp, conf, pl.estancias, origen=(x1 + 1.0, y1))
+    nombres = []
     for nom in ('distribucion', 'cotas'):
         lay, v = _ventana_principal(doc, L[nom])
         _encuadrar(v, (cx, cy))
         _cajetin(lay, conf, cajetin)
+        nombres.append(L[nom])
 
-    # Sección, debajo de la planta
-    largo = math.dist(*linea)
-    base_s = (cx - largo / 2, cy - 20)
-    dibujar_seccion(msp, pl, conf, linea, base_s, seccion['mirando'])
     capas_dibujo = list(conf['capas'].values()) + list(conf['capas_alzado'].values())
-    lay, v = _ventana_principal(doc, L['seccion'])
-    _encuadrar(v, (cx, base_s[1] + 3.2))   # el dibujo, por debajo del rótulo de la lámina
-    _descongelar(v, capas_dibujo)
-    _rotulo(lay, conf, 'seccion', seccion.get('titulo', "Sección A-A'"))
-    _cajetin(lay, conf, {**cajetin, 'subtitulo': seccion.get('titulo', "Sección A-A'")})
-
-    # Alzado interior, más abajo
-    pared = alzado['pared']
-    if not isinstance(pared[0], str):                       # coordenadas (de una planta sin nombres de esquinas)
-        pared = [(q[0] + d[0], q[1] + d[1]) for q in pared]
-    a, b = (pl.p[n] if isinstance(n, str) else n for n in pared)
-    base_a = (cx - math.dist(a, b) / 2, cy - 34)
-    dibujar_alzado(msp, pl, conf, alzado['estancia'], pared, base_a)
-    lay, v = _ventana_principal(doc, L['alzado'])
-    _encuadrar(v, (cx, base_a[1] + 3.0))
-    _descongelar(v, capas_dibujo)
-    _rotulo(lay, conf, 'alzado', alzado.get('titulo', 'Alzado interior'))
-    _cajetin(lay, conf, {**cajetin, 'subtitulo': alzado.get('titulo', 'Alzado interior')})
+    alto_planta = max(vp_planta.dxf.height * 0.5, 2 * (cy - pts.min(0)[1]))
+    arriba = cy - alto_planta / 2 - 4.0                    # las zonas de secciones y alzados, por debajo de la planta
+    plural = {'seccion': 'Secciones', 'alzado': 'Alzados interiores'}
+    for clave, vistas_ in (('alzado', alzados), ('seccion', secciones)):
+        _, v0 = _ventana_principal(doc, L[clave])
+        W, H = v0.dxf.width * 0.5, v0.dxf.height * 0.5     # lo que se ve a 1/50 (papel en cm, modelo en m)
+        margen = 1.0                                       # arriba, por el rótulo de la lámina
+        if clave == 'seccion':
+            cajas = [caja_seccion(pl, s['linea'], s['mirando']) for s in vistas_]
+        else:
+            cajas = [caja_alzado(pl, a['estancia'], a['pared']) for a in vistas_]
+        tam = [(t1 - t0, z1 - z0) for t0, t1, z0, z1 in cajas]
+        for (w, h), vista in zip(tam, vistas_):
+            if (w > W or h > H - margen) and avisos is not None:
+                avisos.append({'vista': vista['titulo'] if 'titulo' in vista else clave, 'no_cabe': True})
+        reparto = _repartir(tam, W, H - margen)
+        lays = [L[clave]] + [_copiar_presentacion(doc, L[clave], f'{L[clave]} ({k + 1})').name
+                             for k in range(1, len(reparto))]
+        for k, (hoja, nombre) in enumerate(zip(reparto, lays)):
+            zx0, zy1 = cx - W / 2 + k * (W + 5.0), arriba            # esquina de arriba a la izquierda de su zona
+            ancho_filas = {}
+            for i, x, y in hoja:
+                ancho_filas[y] = x + tam[i][0]
+            alto_hoja = max(y + tam[i][1] for i, _, y in hoja)
+            dy = margen + (H - margen - alto_hoja) / 2                # el bloque, centrado bajo el margen
+            for i, x, y in hoja:
+                t0, t1, z0, z1 = cajas[i]
+                dx = (W - ancho_filas[y]) / 2                          # cada fila, centrada
+                base = (zx0 + dx + x - t0, zy1 - dy - y - z1)
+                vista = vistas_[i]
+                if clave == 'seccion':
+                    dibujar_seccion(msp, pl, conf, vista['linea'], base, vista['mirando'])
+                else:
+                    dibujar_alzado(msp, pl, conf, vista['estancia'], vista['pared'], base)
+                _texto(msp, conf, vista.get('titulo', ''), (base[0] + (t0 + t1) / 2, base[1] + z0 + 0.2),
+                       alto=conf['altura_texto'] * 2)
+            lay, v = _ventana_principal(doc, nombre)
+            _encuadrar(v, (zx0 + W / 2, zy1 - H / 2))
+            _descongelar(v, capas_dibujo)
+            titulos = [vistas_[i].get('titulo', '') for i, _, _ in hoja]
+            rotulo = titulos[0] if len(titulos) == 1 else plural[clave]
+            _rotulo(lay, conf, clave, rotulo)
+            _cajetin(lay, conf, {**cajetin, 'subtitulo': rotulo})
+        arriba -= H + 5.0
+        nombres += lays
+    if hojas is not None:
+        hojas.extend(nombres)
 
     salida = Path(salida)
     salida.parent.mkdir(parents=True, exist_ok=True)

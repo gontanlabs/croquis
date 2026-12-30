@@ -271,7 +271,7 @@ def test_ipad_planos_usa_las_respuestas_guardadas(tmp_path, monkeypatch):
                                    encoding='utf-8')
     hechos = {}
 
-    def laminas(viv, salida, caj, seccion, alzado, conf=None, crear_planta=None):
+    def laminas(viv, salida, caj, seccion, alzado, conf=None, crear_planta=None, hojas=None):
         hechos['planta'] = crear_planta((0.0, 0.0))
         return salida
     import planos
