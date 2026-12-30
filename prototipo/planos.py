@@ -20,7 +20,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 from cuadro import filas_cuadro, textos_cuadro
-from estudio import _punto_libre, leer_config
+from estudio import _punto_libre, abrir_dxf, leer_config
 from vivienda import Vivienda
 
 COTA_MINIMA = 0.30          # paredes más cortas no llevan cota (se leen en las vecinas)
@@ -936,7 +936,7 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
     secciones = [seccion] if isinstance(seccion, dict) else list(seccion)
     alzados = [alzado] if isinstance(alzado, dict) else list(alzado)
     conf = conf or leer_config()
-    doc = ezdxf.readfile(conf['plantilla'])
+    doc = abrir_dxf(conf['plantilla'])
     _sin_redondeo_cero(doc)
     msp = doc.modelspace()
     L = conf['laminas']

@@ -110,12 +110,43 @@ def test_plantilla_rota_no_pisa_la_anterior(tmp_path, config, contenido, palabra
 
 def test_plumillas_rotas_no_pisan_las_anteriores(tmp_path, config):
     panel.subir_plumillas(_ctb(tmp_path), config)
-    antes = (config.parent / 'plumillas.ctb').read_bytes()
+    antes = (config.parent / 'plumillas.ctb').read_bytes(), config.read_text(encoding='utf-8')
     rota = tmp_path / 'rota.ctb'
     rota.write_bytes(b'PIAFILEVERSION_2.0,CTBVER1,compress\r\npmzlibcodec' + b'\0' * 40)
     with pytest.raises(panel.ErrorPanel, match='plumillas'):
         panel.subir_plumillas(rota, config)
-    assert (config.parent / 'plumillas.ctb').read_bytes() == antes
+    assert ((config.parent / 'plumillas.ctb').read_bytes(), config.read_text(encoding='utf-8')) == antes
+
+
+def test_plantilla_en_uso_se_puede_sustituir(tmp_path, config):
+    """La plantilla se lee a memoria: mientras ezdxf la analiza no está abierta y una subida nueva puede sustituirla
+    (en Windows, `os.replace` sobre un fichero abierto falla)."""
+    import os
+    panel.subir_plantilla(_plantilla(tmp_path), config)
+    plantilla = config.parent / 'plantilla.dxf'
+    nueva = _plantilla(tmp_path, 'nueva.dxf', renombrar=('Cotas', 'COTAS_NUEVAS'))
+    original = estudio.ezdxf.read
+
+    def leer_y_sustituir(*a, **k):                    # a mitad del análisis llega la plantilla nueva
+        os.replace(nueva, plantilla)
+        return original(*a, **k)
+    estudio.ezdxf.read = leer_y_sustituir
+    try:
+        doc = estudio.abrir_dxf(plantilla)
+    finally:
+        estudio.ezdxf.read = original
+    assert 'Cotas' in doc.layers and 'COTAS_NUEVAS' in estudio.abrir_dxf(plantilla).layers
+
+
+def test_un_escaneo_roto_no_tumba_la_lista(tmp_path):
+    datos = tmp_path / 'datos'
+    bueno = _escaneo(datos)
+    roto = 'otro/ipad/20261231-090000'
+    (datos / roto).mkdir(parents=True)
+    (datos / roto / 'estado.json').write_text('{"nombre": "a medio escrib', encoding='utf-8')
+    lista = {v['id']: v for v in panel.viviendas(datos)}
+    assert lista[bueno]['nombre'] == 'Piso inventado' and 'error' not in lista[bueno]
+    assert lista[roto]['nombre'] == roto and lista[roto]['error']
 
 
 def test_a_la_vez_no_falla(tmp_path, config):
@@ -217,10 +248,39 @@ def test_api_del_panel(tmp_path, servidor):
     assert codigo == 200 and cuerpo[:2] == b'PK' and '.zip' in cab['Content-Disposition']
 
 
-@pytest.mark.parametrize('ruta', ['/planos/../estudio/estudio.json', '/planos/piso/..%2F..%2Festudio%2Fplantilla.dxf',
-                                  '/planos/piso', '/api/vivienda?id=../estudio', '/api/zip?id=..'])
+@pytest.mark.parametrize('ruta', ['/planos/../estudio/plantilla.dxf', '/planos/..%2Festudio%2Fplantilla.dxf',
+                                  '/planos/piso/..%2F..%2Festudio%2Fplantilla.dxf',
+                                  '/planos/..%5Cestudio%5Cplantilla.dxf', '/api/vivienda?id=../estudio',
+                                  '/api/zip?id=..'])
 def test_api_no_sale_de_levantamientos(tmp_path, servidor, ruta):
     base, datos = servidor
     crear(tmp_path / 'estudio' / 'plantilla.dxf')               # algo que robar fuera de levantamientos
     codigo, _, _ = _pedir(base + ruta)
     assert codigo == 404
+
+
+def test_api_plantilla_grande_y_tope(tmp_path, servidor, monkeypatch):
+    """Una plantilla mínima inflada sube a trozos; dos subidas a la vez no comparten el temporal; lo que pasa del
+    tope da 413 y no deja nada."""
+    from concurrent.futures import ThreadPoolExecutor
+    import servidor as srv
+    base, _ = servidor
+    monkeypatch.setattr(srv, 'TROZO', 256 << 10)
+    ruta = tmp_path / 'inflada.dxf'
+    crear(ruta)
+    doc = ezdxf.readfile(ruta)
+    msp = doc.modelspace()
+    for i in range(8000):
+        msp.add_line((i, 0), (i, 1))
+    doc.saveas(ruta)
+    cuerpo = ruta.read_bytes()
+    assert len(cuerpo) > 4 * srv.TROZO                # varios trozos de la subida
+    with ThreadPoolExecutor(2) as ex:
+        res = list(ex.map(lambda _: _pedir(base + '/api/estudio/plantilla', cuerpo), range(2)))
+    assert [c for c, _, _ in res] == [200, 200], [b[:300] for _, _, b in res]
+    carpeta = estudio.CONFIG.parent
+    assert (carpeta / 'plantilla.dxf').read_bytes() == cuerpo
+    monkeypatch.setattr(panel, 'TOPE', 1000)
+    codigo, _, respuesta = _pedir(base + '/api/estudio/plantilla', cuerpo)
+    assert codigo == 413 and 'MB' in json.loads(respuesta)['error']
+    assert not list(carpeta.glob('_subida*'))

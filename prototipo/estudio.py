@@ -17,6 +17,21 @@ from ajuste import Planta, Resultado, TOLERANCIA
 CONFIG = Path(os.path.expanduser('~/.croquis/estudio.json'))
 
 
+def abrir_dxf(ruta) -> 'ezdxf.document.Drawing':
+    """Abre un DXF leyéndolo antes entero a memoria: el fichero queda cerrado mientras ezdxf lo analiza (en Windows,
+    un fichero abierto no se puede sustituir, y el panel sube plantillas nuevas mientras otro las lee)."""
+    import io
+    from ezdxf.filemanagement import dxf_file_info
+    ruta = str(ruta)
+    datos = Path(ruta).read_bytes()
+    if datos.startswith(b'AutoCAD Binary DXF'):
+        return ezdxf.readfile(ruta)
+    info = dxf_file_info(ruta)
+    doc = ezdxf.read(io.TextIOWrapper(io.BytesIO(datos), encoding=info.encoding, errors='surrogateescape'))
+    doc.filename = ruta
+    return doc
+
+
 def leer_config(ruta: Path = CONFIG) -> dict:
     conf = json.loads(Path(ruta).read_text(encoding='utf-8'))
     conf['plantilla'] = os.path.expanduser(conf['plantilla'])
@@ -81,7 +96,7 @@ def dibujar(planta: Planta, res: Resultado, grosores: list[float], nombre: str, 
             cajetin: dict[str, str], conf: dict | None = None) -> Path:
     conf = conf or leer_config()
     capas = conf['capas']
-    doc = ezdxf.readfile(conf['plantilla'])
+    doc = abrir_dxf(conf['plantilla'])
     msp = doc.modelspace()
 
     pts = [res.puntos[n] for n in planta.contorno]

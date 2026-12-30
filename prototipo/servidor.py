@@ -16,12 +16,15 @@ import re
 import sys
 import traceback
 import unicodedata
+import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import levantamiento as lev
 import panel
+
+TROZO = 8 << 20                    # las subidas del panel van a disco de este tamaño en este
 
 AQUI = Path(__file__).parent
 APP = AQUI / 'app'
@@ -98,7 +101,7 @@ class Manejador(SimpleHTTPRequestHandler):
             destino.parent.mkdir(parents=True, exist_ok=True)
         with (open(os.devnull, 'wb') if grande else destino.open('wb')) as f:   # lo grande se lee y se tira
             while resto > 0:
-                trozo = self.rfile.read(min(resto, 8 << 20))
+                trozo = self.rfile.read(min(resto, TROZO))
                 if not trozo:
                     break
                 f.write(trozo)
@@ -178,7 +181,7 @@ class Manejador(SimpleHTTPRequestHandler):
             return self._json({'ok': True, 'fichero': nombre, 'bytes': destino.stat().st_size})
         if url.path in ('/api/estudio/plantilla', '/api/estudio/plumillas'):
             import estudio
-            tmp = self._subida(estudio.CONFIG.parent / ('_subida' + Path(url.path).name))
+            tmp = self._subida(estudio.CONFIG.parent / f'_subida{Path(url.path).name}-{uuid.uuid4().hex}')
             if tmp is None:
                 return self._json({'error': f'El fichero pasa de {panel.TOPE >> 20} MB.'}, 413)
             try:

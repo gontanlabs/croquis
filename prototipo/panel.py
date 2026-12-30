@@ -17,7 +17,6 @@ import time
 import zipfile
 from pathlib import Path
 
-import ezdxf
 
 import estudio
 import ipad
@@ -108,7 +107,7 @@ def _reemplazar(origen: Path, destino: Path) -> None:
 
 def inventario(dxf) -> dict:
     """Lo que tiene la plantilla: capas, estilos, presentaciones y bloques con sus atributos."""
-    doc = ezdxf.readfile(str(dxf))
+    doc = estudio.abrir_dxf(dxf)
     bloques = {}
     for b in doc.blocks:
         if b.name.startswith('*') or b.is_any_layout:
@@ -174,7 +173,11 @@ def estado(config: Path | None = None) -> dict:
 def _sustituir(tmp: Path, destino: Path) -> None:
     if destino.exists():
         shutil.copy2(destino, destino.with_name(destino.name + '.anterior'))
-    _reemplazar(tmp, destino)
+    try:
+        _reemplazar(tmp, destino)
+    except PermissionError:
+        raise ErrorPanel(f'«{destino.name}» está abierto en otro programa: ciérralo y súbelo otra vez. '
+                         'Se queda el anterior.') from None
 
 
 def subir_plantilla(tmp: Path, config: Path | None = None) -> dict:
@@ -284,9 +287,12 @@ def viviendas(datos: Path) -> list[dict]:
         try:
             v = ipad.vista(datos, ident)
             fila.update(nombre=v['nombre'], hechas=v['hechas'], total=v['total'])
-        except Exception as e:                       # un escaneo roto no tumba la lista
-            fila.update(nombre=json.loads(f.read_text(encoding='utf-8')).get('nombre', ident),
-                        error=f'{type(e).__name__}: {e}')
+        except Exception as e:                       # un escaneo roto (o a medio escribir) no tumba la lista
+            try:
+                nombre = json.loads(f.read_text(encoding='utf-8')).get('nombre', ident)
+            except Exception:
+                nombre = ident
+            fila.update(nombre=nombre, error=f'{type(e).__name__}: {e}')
         lista.append(fila)
     return sorted(lista, key=lambda x: -x['orden'])
 
