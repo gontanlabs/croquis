@@ -30,6 +30,9 @@ Una entrada por sesión, la más reciente arriba.
   prometida: ±5 mm por estancia, puertas y grosores; la casa con su margen) y C-016 (no se reescribe la autoría al
   traspasar), con el visto del jefe del equipo. A Jose solo le queda lo que pide su mano: medir en su casa.
 - **Banco:** once casas bajadas; `todo.py` espera el turno pesado del sobremesa (lo tenía un render de Unreal).
+- **Auditoría de productos, P7 y P4** (buzón de lab, id 20261230-155319-466f41): en «Estado», «Objetivo y medida»
+  (95 % de paredes a 2 cm en el banco; revisión el 10-02-2027, del jefe del equipo como recomendada); «Pendiente de
+  Jose», con su fecha y lo que cuesta, y sin el punto ya hecho del 24-11.
 - **Siguiente:** cuando acabe `todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)

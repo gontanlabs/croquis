@@ -4,6 +4,13 @@
 
 ## Estado
 
+**Objetivo y medida:** lo que quiere Jose, «un sistema o app lo mas sencillo e integrado posible que vender» (C-010),
+con planos a ±5 mm (C-004). Va bien si el banco de once casas deja el **95 % de las paredes a 2 cm o menos** en el paso 3
+(hoy, entre el 33 y el 78 %, cifra de 22-11). **Revisión: 10-02-2027** (un ciclo de seis semanas desde el 30-12). Si
+para entonces no llega, las cotas pasan al láser (2 medidas por estancia, viable el 24-11) y el equipo (negocio) le
+lleva a Jose «seguir, cambiar o cerrar» con los datos. Número y fecha, del jefe del equipo como recomendada (lab, id
+20261230-155319-466f41).
+
 2026-11-21: proyecto creado; idea, salidas, precisión y reglas del traspaso a VLANC, decididas (`docs/DECISIONES.md`).
 **Prueba A hecha con una estancia inventada** (`prototipo/`, en Python): salón en L con paredes fuera de escuadra; con
 las seis paredes y cuatro medidas que pide Croquis, el plano cierra a ±4,4 mm y el error real máximo es de 4,1 mm;
@@ -98,10 +105,10 @@ cumplir. Terminar la undécima casa (42446517) con `python banco/todo.py`.
 
 ## Pendiente de Jose
 
-1. ⏳ **Confirmar en su casa** (esperando desde el 26-11; desde el 30-12 no frena nada): salón y comedor con el láser,
-   unos 30 minutos con la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si compensa.
-   Confirma el veredicto del banco; no es el veredicto. Lo junta lab con lo demás de Jose.
-2. ✅ Hecho el 24-11: VGGT (modelo y entorno) y el instalador de COLMAP, a la Papelera. El zip del escaneo en Descargas se queda (sin duplicado confirmado).
+1. ⏳ **Confirmar en su casa** (desde el 26-11; cuesta unos 30 minutos con su Bosch GLM 40-31; desde el 30-12 no frena nada): salón
+   y comedor con el láser y la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si
+   compensa. La vía sin Jose ya está en marcha: el veredicto sale del banco; esto solo lo confirma. Lo junta lab con lo
+   demás de Jose.
 
 ## Procesos abiertos
 
