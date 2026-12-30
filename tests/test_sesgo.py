@@ -9,6 +9,23 @@ def test_tabla():
     assert sesgo_a(0.5) == 0.020
     assert sesgo_a(1.5) == 0.020
     assert sesgo_a(2.5) == 0.025
+    assert sesgo_a(5.0) == 0.025  # más allá de la tabla se mantiene el último
+
+
+def test_punto_a_1_5_m_se_aleja_2_cm_sobre_el_rayo():
+    sensor = np.array([1.0, 2.0, 0.5])
+    direccion = np.array([3.0, 4.0, 0.0]) / 5.0
+    p = sensor + 1.5 * direccion
+    r = corregir_sesgo([p], sensor)[0]
+    assert abs(np.linalg.norm(r - sensor) - 1.52) < 1e-9
+    assert np.allclose((r - sensor) / np.linalg.norm(r - sensor), direccion)
+    assert abs(np.linalg.norm(r - p) - 0.02) < 1e-9
+
+
+def test_punto_sobre_el_sensor_no_se_mueve():
+    sensor = (1.0, 2.0, 3.0)
+    r = corregir_sesgo([sensor], sensor)
+    assert (r == np.array([sensor])).all()
 
 
 def test_pared_vista_2cm_corta_queda_a_menos_de_3mm():
