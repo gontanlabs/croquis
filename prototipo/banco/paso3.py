@@ -37,9 +37,10 @@ def paredes_limite(L, paredes, banda=(0.2, 1.5)):
     return out
 
 
-def probar(c: Path, semilla=0, repeticiones=3):
+def probar(c: Path, semilla=0, repeticiones=3, sesgo=False, continua=False):
+    """`sesgo`: nube del iPad corregida del sesgo del sensor; `continua`: caras sin reflejos (`detectar`)."""
     rng = np.random.default_rng(semilla)
-    L, P = arkit.cargar(c); L, P = L.astype(float), P.astype(float)
+    L, P = arkit.cargar(c, sesgo=sesgo); L, P = L.astype(float), P.astype(float)
     if (Path(c) / 'faro.npy').exists():                           # referencia completa: el Faro encajado (faro.py)
         F = np.load(Path(c) / 'faro.npy').astype(float)
         from scipy.spatial import cKDTree
@@ -56,7 +57,7 @@ def probar(c: Path, semilla=0, repeticiones=3):
             a = verdad(w['t0']) + n * desp; b = verdad(w['t1']) + n * desp
             m = (a + b) / 2; R = np.array([[math.cos(giro), -math.sin(giro)], [math.sin(giro), math.cos(giro)]])
             a, b = m + R @ (a - m), m + R @ (b - m)
-            caras = detectar.caras_de_pared(a, b, Qp)
+            caras = detectar.caras_de_pared(a, b, Qp, continua=continua)
             # lado de detectar: +1 = izquierda de a→b (n_izq); el interior real es n·lado_in
             ab = (b - a) / np.linalg.norm(b - a); nizq = np.array([-ab[1], ab[0]])
             lado = 1 if nizq @ (n * lado_in) > 0 else -1

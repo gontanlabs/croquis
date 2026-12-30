@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from banco.elegir_cara import elegir_cara
+
 PASO = 0.10          # m a lo largo de la pared
 UMBRAL = 0.06        # m: más que esto por detrás o por delante del plano cuenta
 MIN_TRAMO = 0.30     # m: tramo mínimo de un hueco o un saliente
@@ -293,13 +295,16 @@ def _picos(v, rejilla):
     return out
 
 
-def caras_de_pared(a, b, Q, aberturas=(), techo=None, paso=0.05):
+def caras_de_pared(a, b, Q, aberturas=(), techo=None, paso=0.05, continua=False):
     """Para un tramo de pared a→b: en cada lado donde hay estancia escaneada, la recta de su cara real y los tramos
     donde la cara se va hacia fuera (huecos) o hacia dentro hasta el techo (pilares).
 
     La cara es la superficie MÁS EXTERIOR con puntos densos (los muebles siempre quedan por dentro), sin contar las
     puertas y ventanas (`aberturas`: tramos (t0, t1) a lo largo de la pared). Devuelve {lado: {...}} con lado = +1
-    (hacia n = giro a la izquierda de a→b) o -1; e = distancia hacia el lado, medida desde la línea a→b."""
+    (hacia n = giro a la izquierda de a→b) o -1; e = distancia hacia el lado, medida desde la línea a→b.
+
+    `continua`: entre las rectas casi empatadas, la más exterior cuyos puntos van del suelo al techo sin cortes
+    (`banco.elegir_cara`); si ninguna lo es, la más exterior, como sin la opción."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     L = float(np.linalg.norm(b - a))
     if L < 0.3:
@@ -360,6 +365,12 @@ def caras_de_pared(a, b, Q, aberturas=(), techo=None, paso=0.05):
         apoyos = np.array(apoyos); mejor_ap = apoyos.max()
         buenas = [l for l, ap in zip(lineas, apoyos) if ap >= 0.7 * mejor_ap]
         c1, c0 = min(buenas, key=lambda l: l[1] + l[0] * L / 2)  # la más exterior en el centro de la pared
+        if continua:                                              # sin reflejos: la más exterior que sea continua
+            cands = [{'distancia': -(c0_ + c1_ * L / 2), 'linea': (c1_, c0_),
+                      'puntos': np.c_[ts, es, hs][np.abs(es - (c0_ + c1_ * ts)) < 0.025]} for c1_, c0_ in buenas]
+            elegida = elegir_cara(cands, 0.0, techo)
+            if elegida is not None:
+                c1, c0 = elegida['linea']
         for _ in range(3):                                       # afinar con los picos que la apoyan
             pred = c0 + c1 * tb
             sel_t, sel_e = [], []

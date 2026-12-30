@@ -25,6 +25,9 @@ import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sesgo import corregir_sesgo  # noqa: E402
+
 
 def _rodrigues(r):
     th = np.linalg.norm(r)
@@ -53,7 +56,8 @@ def _intrinsecos(c: Path, ts, carpeta='lowres_wide_intrinsics'):
     return np.loadtxt(fichs[int(np.argmin(np.abs(t - ts)))])
 
 
-def nube(c: Path, fuente='ipad', cada=10, voxel=0.01):
+def nube(c: Path, fuente='ipad', cada=10, voxel=0.01, sesgo=False):
+    """`sesgo`: solo para el iPad, aleja cada punto de la cámara de su fotograma lo que mide corto (`sesgo.py`)."""
     c = Path(c)
     T, poses = leer_traj(c)
     carpeta = c / ('lowres_depth' if fuente == 'ipad' else 'highres_depth')
@@ -78,7 +82,10 @@ def nube(c: Path, fuente='ipad', cada=10, voxel=0.01):
         v, u = np.mgrid[0:D.shape[0]:paso, 0:D.shape[1]:paso]
         d = D[v, u]; ok = (d > 0.1) & (d < 6)
         x = (u[ok] - cx * esc) / (fx * esc) * d[ok]; y = (v[ok] - cy * esc) / (fy * esc) * d[ok]
-        Pc = np.c_[x, y, d[ok], np.ones(ok.sum())]
+        xyz = np.c_[x, y, d[ok]]
+        if sesgo and fuente == 'ipad':
+            xyz = corregir_sesgo(xyz)                    # la cámara está en el origen de su sistema
+        Pc = np.c_[xyz, np.ones(ok.sum())]
         pts.append((poses[k] @ Pc.T).T[:, :3])
     P = np.vstack(pts)
     P = np.c_[P[:, 0], P[:, 2], -P[:, 1]]               # el mundo de ARKitScenes tiene Z arriba: se pasa a Y arriba
@@ -165,13 +172,21 @@ def por_fotograma(c: Path, cada=5):
     return out
 
 
-def cargar(c: Path):
-    """Las dos nubes, guardadas en la carpeta del escaneo la primera vez (tardan unos minutos)."""
+def cargar(c: Path, sesgo=False):
+    """Las dos nubes, guardadas en la carpeta del escaneo la primera vez (tardan unos minutos). Con `sesgo`, la del
+    iPad corregida del sesgo del sensor (se guarda aparte, en `nubes_sesgo.npy`)."""
     c = Path(c); f = c / 'nubes.npz'
     if f.exists():
-        z = np.load(f); return z['L'], z['P']
-    L = nube(c, 'laser', cada=3); P = nube(c, 'ipad', cada=10)
-    np.savez(f, L=L.astype(np.float32), P=P.astype(np.float32))
+        z = np.load(f); L, P = z['L'], z['P']
+    else:
+        L = nube(c, 'laser', cada=3); P = nube(c, 'ipad', cada=10)
+        np.savez(f, L=L.astype(np.float32), P=P.astype(np.float32))
+    if sesgo:
+        fs = c / 'nubes_sesgo.npy'
+        if fs.exists():
+            P = np.load(fs)
+        else:
+            P = nube(c, 'ipad', cada=10, sesgo=True).astype(np.float32); np.save(fs, P)
     return L, P
 
 

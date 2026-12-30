@@ -1,8 +1,10 @@
 """Pasa el banco entero por todas las casas descargadas y deja el resumen en levantamientos/arkitscenes/resumen.json.
 
-Por casa: error del sensor por distancia (fotograma a fotograma), encaje del Faro y prueba del paso 3.
+Por casa: error del sensor por distancia (fotograma a fotograma), encaje del Faro y prueba del paso 3, tal cual y
+con cada mejora (`VARIANTES`: sesgo del sensor corregido, caras sin reflejos y las dos).
 
-    python banco/todo.py
+    python banco/todo.py              → las casas que faltan
+    python banco/todo.py --informe    → solo la tabla por casas de cada variante (criterio del 95 % a 2 cm)
 """
 from __future__ import annotations
 
@@ -16,8 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arkit   # noqa: E402
 import faro    # noqa: E402
 import paso3   # noqa: E402
+from informe_casas import tabla_casas  # noqa: E402
 
 RAIZ = faro.RAIZ
+VARIANTES = {'base': {}, 'sesgo': {'sesgo': True}, 'continua': {'continua': True},
+             'ambas': {'sesgo': True, 'continua': True}}
 
 
 def casa(c: Path):
@@ -26,20 +31,40 @@ def casa(c: Path):
     r['sensor'] = arkit.por_fotograma(c)
     if not (c / 'faro.npy').exists():
         r['encaje'] = faro.preparar(c)
-    pr = paso3.probar(c)
-    (c / 'paso3.json').write_text(json.dumps(pr, ensure_ascii=False, indent=1), encoding='utf-8')
-    r['paso3'] = paso3.resumen(pr)
-    ok = [x for x in pr if 'error_mm' in x]
-    r['paso3']['sesgo_mm'] = round(float(np.median([x['error_mm'][1] for x in ok])), 1) if ok else None
+    r['variantes'] = {}
+    for nombre, opciones in VARIANTES.items():
+        pr = paso3.probar(c, **opciones)
+        sufijo = '' if nombre == 'base' else f'_{nombre}'
+        (c / f'paso3{sufijo}.json').write_text(json.dumps(pr, ensure_ascii=False, indent=1), encoding='utf-8')
+        res = paso3.resumen(pr)
+        ok = [x for x in pr if 'error_mm' in x]
+        res['sesgo_mm'] = round(float(np.median([x['error_mm'][1] for x in ok])), 1) if ok else None
+        r['variantes'][nombre] = res
+    r['paso3'] = r['variantes']['base']
     return r
+
+
+def informe(todo: dict) -> str:
+    """Una tabla por variante, con las casas de peor a mejor."""
+    partes = []
+    for nombre in VARIANTES:
+        filas = [dict(r['variantes'][nombre], casa=k) for k, r in sorted(todo.items()) if nombre in r.get('variantes', {})]
+        if not filas:
+            continue
+        dentro = [f['dentro_2cm'] for f in filas if f.get('dentro_2cm') is not None]
+        media = f'{sum(dentro) / len(dentro) * 100:.0f} %' if dentro else '—'
+        partes.append(f'## {nombre} (media de las casas a 2 cm: {media})\n' + tabla_casas(filas))
+    return '\n\n'.join(partes)
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     f = RAIZ / 'resumen.json'
     todo = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    if '--informe' in sys.argv:
+        print(informe(todo)); sys.exit()
     for c in sorted(p for p in RAIZ.iterdir() if p.is_dir() and p.name.isdigit()):
-        if c.name in todo and '--de-nuevo' not in sys.argv:
+        if c.name in todo and 'variantes' in todo[c.name] and '--de-nuevo' not in sys.argv:
             continue
         try:
             todo[c.name] = casa(c)
