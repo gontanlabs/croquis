@@ -35,8 +35,13 @@ Una entrada por sesión, la más reciente arriba.
   ajuste no se queda el nombre de otra. 13 tests. Sin test todavía: la rama de la luz que no acaba en paredes a
   escuadra (la del pasillo del 21-11 la ejercita a mano).
 - **Fase 1 terminada** salvo la confirmación de Jose en su casa (spec, todas las casillas menos esa).
-- **Siguiente:** los PDF con AutoCAD (`imprimir.py` busca el 2027; el sobremesa tiene el 2026) y, después, secciones
-  y alzados elegidos solos (C-007).
+- **PDF con AutoCAD 2026 en el sobremesa** (`9e8da53`): las cuatro láminas de la casa del 21-11 salen en A3
+  (`prototipo/salida/fase1/estado-actual-estado-actual-*.pdf`, fuera de git), revisadas una a una. Fallo de verdad
+  encontrado al mirarlas: con DIMRND = 0 en el estilo de cota, ezdxf redondeaba cada cota al metro («4» por «4,19»);
+  arreglado en `planos.laminas`, con test. La plantilla mínima, con página A3 y la separación del texto de cota en
+  metros.
+- **Siguiente:** que las cotas no se pisen donde se amontonan (pasillo y armario de la casa del 21-11: textos encima
+  de otros y del nombre de la estancia); después, secciones y alzados elegidos solos (C-007).
 
 ## 2026-12-30 · Auditoría de lab: el veredicto, al banco
 
