@@ -2,6 +2,10 @@
 
 El panel del estudio (plantilla, plumillas, viviendas y planos), en http://localhost:8765/panel.
 
+Con --red, lo que no llega de este mismo equipo necesita la llave de `~/.croquis/llave.txt` (se crea la primera
+vez; para cambiarla, se borra y se arranca otra vez): el enlace con llave sale en la consola al arrancar. Spec:
+`docs/specs/panel-en-red.md`.
+
 El móvil llega por el cable USB con `adb reverse tcp:8765 tcp:8765` y abre http://localhost:8765 (la cámara en
 realidad aumentada exige una dirección segura, y localhost lo es). Cada respuesta se guarda en
 `../levantamientos/<nombre>/datos.json`, para que no se pierda nada.
@@ -10,16 +14,21 @@ realidad aumentada exige una dirección segura, y localhost lo es). Cada respues
 """
 from __future__ import annotations
 
+import hmac
+import html
 import json
 import os
 import re
+import secrets
+import socket
 import sys
 import traceback
 import unicodedata
 import uuid
+from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
 import levantamiento as lev
 import panel
@@ -30,6 +39,43 @@ AQUI = Path(__file__).parent
 APP = AQUI / 'app'
 DATOS = AQUI.parent / 'levantamientos'
 PUERTO = 8765
+COOKIE = 'croquis_llave'
+LOCALES = ('localhost', '127.0.0.1', '::1')
+
+
+def llave(carpeta: Path | None = None) -> str:
+    """La llave del servidor en la red: la de `<carpeta>/llave.txt`, o una nueva y aleatoria si no hay."""
+    if carpeta is None:
+        import estudio
+        carpeta = estudio.CONFIG.parent
+    f = carpeta / 'llave.txt'
+    if f.is_file() and (actual := f.read_text(encoding='utf-8').strip()):
+        return actual
+    carpeta.mkdir(parents=True, exist_ok=True)
+    nueva = secrets.token_urlsafe(18)
+    f.write_text(nueva + '\n', encoding='utf-8')
+    return nueva
+
+
+def _ip_local() -> str:
+    """La IP de este equipo en la red (sin mandar nada: UDP sin datos)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(('10.255.255.255', 1))
+            return s.getsockname()[0]
+    except OSError:
+        return '127.0.0.1'
+
+
+PAGINA_LLAVE = """<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Croquis · falta la llave</title>
+<body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem">
+<h1>Falta la llave</h1>
+<p>{motivo}</p>
+<p>Abre el enlace con llave que escribe el ordenador del estudio al arrancar Croquis (o escanea su código QR),
+o escribe aquí la llave (está en <code>llave.txt</code>, en la carpeta del estudio de ese ordenador).</p>
+<form method="get" action="{accion}"><input name="llave" autocomplete="off" style="font-size: 1.1rem; width: 100%"
+ aria-label="Llave"><p><button>Entrar</button></p></form></body></html>"""
 
 
 def carpeta(nombre: str) -> Path:
@@ -66,8 +112,63 @@ def _escaneo_a_disco(manejador, url):
 
 
 class Manejador(SimpleHTTPRequestHandler):
+    LLAVE: str | None = None                    # con --red; None: solo este equipo
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(APP), **k)
+
+    def _rechazar(self, codigo: int, cuerpo: str, tipo='text/plain; charset=utf-8', cabeceras=()):
+        datos = cuerpo.encode('utf-8')
+        self.send_response(codigo)
+        self.send_header('Content-Type', tipo)
+        self.send_header('Content-Length', str(len(datos)))
+        for k, v in cabeceras:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(datos)
+        self.close_connection = True              # el cuerpo de un POST rechazado no se lee
+
+    def _puerta(self) -> bool:
+        """¿Puede pasar la petición? Si no, ya está respondida (403, 401 o la vuelta tras dejar la llave)."""
+        host = (self.headers.get('Host') or '').strip().lower()
+        nombre = urlparse('//' + host).hostname or ''
+        origen = self.headers.get('Origin')
+        if origen is not None and urlparse(origen).netloc.lower() != host:
+            self._rechazar(403, 'Croquis no atiende peticiones de otras webs.')
+            return False
+        local = nombre in LOCALES and self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+        if local:
+            return True
+        if self.LLAVE is None:                     # sin --red: solo con la dirección de este equipo
+            self._rechazar(403, 'Croquis solo atiende en http://localhost:%d en este equipo.' % PUERTO)
+            return False
+        url = urlparse(self.path)
+        q = parse_qs(url.query, keep_blank_values=True)
+        buena = self.LLAVE.encode()
+        if 'llave' in q:
+            dada = q.pop('llave')[0].strip()
+            if self.command == 'GET' and hmac.compare_digest(dada.encode(), buena):
+                destino = url.path + ('?' + urlencode(q, doseq=True) if q else '')
+                cookie = f'{COOKIE}={self.LLAVE}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax'
+                self._rechazar(302, '', cabeceras=(('Location', destino), ('Set-Cookie', cookie)))
+                return False
+        else:
+            try:
+                galleta = SimpleCookie(self.headers.get('Cookie', '')).get(COOKIE)
+            except CookieError:
+                galleta = None
+            if galleta is not None and hmac.compare_digest(galleta.value.encode(), buena):
+                return True
+            dada = None
+        motivo = 'Esa llave no es la de este Croquis.' if dada else 'Para entrar desde otro equipo hace falta la llave.'
+        self._rechazar(401, PAGINA_LLAVE.format(motivo=motivo, accion=html.escape(url.path or '/')),
+                       'text/html; charset=utf-8')
+        return False
+
+    def do_HEAD(self):
+        if self._puerta():
+            super().do_HEAD()
 
     def log_message(self, fmt, *args):
         sys.stderr.write('%s\n' % (fmt % args))
@@ -112,6 +213,8 @@ class Manejador(SimpleHTTPRequestHandler):
         return _escaneo_a_disco(self, url)
 
     def do_GET(self):
+        if not self._puerta():
+            return
         url = urlparse(self.path)
         if url.path == '/api/datos':
             nombre = parse_qs(url.query).get('nombre', ['vivienda'])[0]
@@ -162,6 +265,8 @@ class Manejador(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._puerta():
+            return
         url = urlparse(self.path)
         if url.path == '/api/fichero':        # cualquier fichero desde el iPad (p. ej. la nube de puntos de un escaneo LiDAR)
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -270,6 +375,17 @@ class Manejador(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     DATOS.mkdir(exist_ok=True)
-    red = '--red' in sys.argv                       # también desde el iPad, en el wifi de casa
-    print(f'Croquis en http://localhost:{PUERTO}' + (' y en la red de casa' if red else ''))
+    red = '--red' in sys.argv                       # también desde el iPad y los equipos del estudio, por el wifi
+    print(f'Croquis en http://localhost:{PUERTO}/panel')
+    if red:
+        Manejador.LLAVE = llave()
+        enlace = f'http://{_ip_local()}:{PUERTO}/panel?llave={Manejador.LLAVE}'
+        print(f'En la red, con llave (para el iPad y los demás equipos):\n  {enlace}')
+        try:
+            import qrcode
+            qr = qrcode.QRCode(border=1)
+            qr.add_data(enlace)
+            qr.print_ascii(invert=True)
+        except Exception:                           # sin qrcode (o la consola no lo pinta): basta el enlace
+            pass
     ThreadingHTTPServer(('0.0.0.0' if red else '127.0.0.1', PUERTO), Manejador).serve_forever()
