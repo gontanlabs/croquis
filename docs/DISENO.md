@@ -6,7 +6,7 @@ lo diga (lo decidido está en `DECISIONES.md`).
 ## Qué tiene que hacer
 
 De una vivienda cualquiera (piso, unifamiliar, buhardilla, con muebles) al estado actual en la plantilla del estudio
-(plantas, alzados y secciones, DXF y PDF), a ±5 mm (C-004), con el mínimo trabajo de quien mide:
+(plantas, alzados y secciones, DXF y PDF), a ±5 mm por estancia, puertas y grosores y ±1 cm en la casa entera (C-004, C-015), con el mínimo trabajo de quien mide:
 1. Escanear andando con el iPad, sin ir esquina a esquina.
 2. Lo que el escáner hace mal se corrige solo: paredes, huecos, pilares, vigas, techos.
 3. Con el láser, solo las medidas que hacen falta, guiadas por la app y tecleadas (el GLM 40-31 no tiene Bluetooth).
@@ -22,7 +22,7 @@ en muchos casos distintos y tiene un criterio de aceptación con números. Si no
 | 1. Esqueleto | `room.json` de RoomPlan | paredes, puertas, ventanas, estancias con nombre | `roomplan.py`: saca el esqueleto de la casa de Jose, con los fallos que él vio (huecos, techos, la diagonal) |
 | 2. Encaje | nube LiDAR + esqueleto | nube en coordenadas de la planta | `alinear.py`: 42 % de puntos a <3 cm, error mediano 3,6 cm en el salón |
 | 3. Corrección | nube encajada + esqueleto | caras reales de cada pared y sus extras | `detectar.py`: primer intento, **no fiable** (puertas tomadas por huecos, un mueble por pilar) |
-| 4. Medidas guiadas | planta corregida + confianza de cada dato | la lista mínima de medidas; ajuste a ±5 mm | `ipad.py` pide medidas fijas por estancia; aún no ajustan el dibujo |
+| 4. Medidas guiadas | planta corregida + confianza de cada dato | la lista mínima de medidas; ajuste a ±5 mm por estancia, puertas y grosores, y ±1 cm la casa entera | `ipad.py` pide medidas fijas por estancia; aún no ajustan el dibujo |
 | 5. Planos | planta ajustada | EA.01–EA.04 en la plantilla, DXF y PDF | `planos.py` + `imprimir.py` (AutoCAD) |
 
 **Entradas en esta fase (sin pagar nada):** el iPad captura con OpenPlan3D Capture (`room.json`) y con SiteScape (nube
@@ -83,6 +83,8 @@ En cada pared de cada estancia, sin nada particular de una casa:
   de falsos.
 - **Paso 4:** planta final a ±5 mm en cada estancia, sus puertas y grosores, y la casa entera con un margen de ±1 cm
   (C-015; matiza C-004), con el menor número de medidas. Se cuenta cuántas pide por estancia.
+  **Pendiente en el código:** el ajuste (`ajuste.py`, `vivienda.py`) aún usa una sola tolerancia de 5 mm para todo; el
+  margen de ±1 cm de la casa entera todavía no se aplica como criterio de parada.
 
 ## Resultados del banco (2026-11-21, primera tanda)
 
