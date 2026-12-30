@@ -88,3 +88,15 @@ aprobar va a «Por decidir» del roadmap.
   QUIERO MAS TRABAJO QUE LO QUE QUIERO ES QUE ESTO SE HAGA LO MAS AUTOMATICO Y SENCILLO POSIBLE TE ENTERAS O QUE».
 - Consecuencia: lo que la máquina pueda deducir no se le pide al usuario; cada paso manual que quede se justifica en
   `docs/DISENO.md`. Apuntado el 2026-11-22 al abrir sesión (se había quedado fuera).
+
+**C-015 · 2026-12-30 · Precisión que se promete: ±5 mm en cada estancia, sus puertas y grosores; la casa entera, con su margen.**
+- Aplicada la recomendada, por la norma de Jose del 30-12: «En las decisiones pendientes mias procede con las rwcomendadas
+  que hay muchas acumuladas segunda vez o tercera que menciono esto espabila». Visto del jefe del equipo (skill `equipo`):
+  es la única que se cumple midiendo desde dentro; entre estancias separadas por un tabique sin puerta, ±1 cm.
+- Matiza C-004 (±5 mm en el plano final). El criterio de `docs/DISENO.md` lo cambia la tarea `7fb8c952` del autónomo.
+  Se le cuenta a Jose en una línea; si quiere ±5 mm en toda la casa, se cambia.
+
+**C-016 · 2026-12-30 · Al traspasar a VLANC no se reescribe la autoría de los commits.**
+- Aplicada la recomendada del jefe del equipo, por la misma norma («procede con las rwcomendadas»): no reescribir es lo que
+  se deshace sin coste; reescribir el historial, no. El traspaso y si sale en el portfolio siguen siendo de Jose (salen
+  fuera), cuando toque.

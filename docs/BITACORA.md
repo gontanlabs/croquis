@@ -20,8 +20,13 @@ Una entrada por sesión, la más reciente arriba.
   retroactivo, aprobado por el jefe del equipo (añadió la prueba de si compensa al estudio).
 - **cro 5 y tarea `0a6a0fc6`:** el cuadro de superficies estaba hecho en la copia del autónomo y solo fallaba el
   criterio («… y python scripts/comprobar.py», con la «y» como argumento). Traído a `main` (`17ff3df`) con el test y
-  `comprobar.py` en verde. El criterio es del motor: se le dice a lab.
-- **Siguiente:** acabar la descarga, `python banco/todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
+  `comprobar.py` en verde. El criterio es del motor: se le dice a lab. Lab la cerró y su motor ya cambia la «y» por
+  «&&» desde el 29-12 (id 20261230-125656-606f67).
+- **Norma de Jose del 30-12, recomendadas aplicadas** (buzón de lab, id 20261230-133254-c95cc9): C-015 (precisión
+  prometida: ±5 mm por estancia, puertas y grosores; la casa con su margen) y C-016 (no se reescribe la autoría al
+  traspasar), con el visto del jefe del equipo. A Jose solo le queda lo que pide su mano: medir en su casa.
+- **Banco:** once casas bajadas; `todo.py` espera el turno pesado del sobremesa (lo tenía un render de Unreal).
+- **Siguiente:** cuando acabe `todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)
 

@@ -58,12 +58,8 @@ servidor y app web de pruebas en Android (descartada como captura).
 
 ## Por decidir
 
-De Jose, solo la promesa al cliente, y se le sube con la cifra medida (lab junta las preguntas de Jose; auditoría del
-30-12, cro 3):
-
-- ⏳ **Qué precisión se promete:** cada estancia, sus puertas y grosores a ±5 mm y la casa entera con su margen (±1 cm
-  entre estancias separadas por un tabique sin puerta, que no se mide desde dentro), o ±5 mm en toda la casa. Se sube
-  cuando el banco dé el porcentaje nuevo del paso 3 («Siguiente paso»).
+✅ **Precisión que se promete (C-015, 30-12):** ±5 mm en cada estancia, sus puertas y grosores; la casa entera con su
+margen (±1 cm entre estancias separadas por un tabique sin puerta). Aplicada la recomendada por la norma de Jose del 30-12.
 
 Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 
@@ -80,7 +76,7 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 - ✅ **Identificador Android:** no aplica, Android quedó fuera (C-010).
 - ✅ Plumillas (`docs/PLUMILLAS.md`) y plantilla del estudio (`docs/PLANTILLA.md`): láminas EA.01–EA.05 en A3 a 1/50,
   capas, cajetín. Propuesta de Claude: Croquis escribe dentro de una copia de la plantilla, que cada estudio carga.
-- Al traspasar: si se reescribe la autoría de los commits; si sale en el portfolio (con permiso de VLANC).
+- ✅ Al traspasar no se reescribe la autoría (C-016). Si sale en el portfolio, de Jose y con permiso de VLANC, cuando toque.
 
 ## Siguiente paso
 
@@ -90,8 +86,8 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 autónomo (sesgo, continuidad, elegir cara e informe por casas) ya están conectadas al paso 3 (`f8c0c4f`) y
 `python banco/todo.py` mide cada variante; `--informe` da la tabla por casas. Los datos del banco no estaban en el
 sobremesa (Syncthing no los copia): se bajan otra vez las once casas (`descargar.py 11` elige siempre las mismas).
-Después: pasar `todo.py`, escribir el porcentaje nuevo aquí y en `docs/DISENO.md` y, con esa cifra, la pregunta de la
-precisión que se promete. La prueba en casa queda como confirmación («Pendiente de Jose»).
+Después: pasar `todo.py` y escribir el porcentaje nuevo aquí y en `docs/DISENO.md` (la precisión prometida ya está
+decidida, C-015). La prueba en casa queda como confirmación («Pendiente de Jose»).
 
 **Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 
