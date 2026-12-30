@@ -74,10 +74,12 @@ def _girar(p, ang):
     return np.array([c * p[0] - s * p[1], s * p[0] + c * p[1]])
 
 
-def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None):
+def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None):
     """`correcciones`: lo que detecta `detectar.paredes` (huecos y salientes por pared), para aplicarlo solo.
     `nube`: puntos LiDAR en coordenadas de esta planta (x, y, altura sobre el suelo; ver alinear.alinear_a_planta).
-    Con ella, cada pared se lleva a la cara real que ve la nube y se añaden sus huecos y pilares (`_con_nube`)."""
+    Con ella, cada pared se lleva a la cara real que ve la nube y se añaden sus huecos y pilares (`_con_nube`).
+    `ajuste`: lo que da `fase1.ajustar` con las medidas del láser (posición y grosor de cada pared, alturas, fachada y
+    covarianzas); sin él, la planta es el escaneo tal cual y ninguna cota se da por buena (`_Planta.margen`)."""
     ang = _orientacion(r)
     suelo = min(_T(f)[1, 3] for f in r['floors']) if r.get('floors') else None
     paredes = {}
@@ -104,6 +106,12 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None):
     lista = _unir(list(paredes.values()))
     _cerrar(lista)
     lista += _puentes(lista)
+    for i, p in enumerate(lista):
+        p.indice = i
+    if ajuste:
+        _mover(lista, ajuste)
+    for p in lista:
+        p.eje = eje_de(p)
     # Estancias: caras de las paredes (cada pared prolongada 2 cm, para que los cruces no dependan de un redondeo)
     lineas = unary_union([LineString([tuple(p.a - p.u * 0.02), tuple(p.b + p.u * 0.02)]) for p in lista])
     caras = [c for c in polygonize(lineas) if c.area > 0.8]
@@ -150,7 +158,10 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None):
     for n, cara in estancias.items():
         hs = [p.alto for p in lista if cara.exterior.buffer(0.08).intersects(p.linea())]
         alturas[n] = float(np.median(hs)) if hs else 2.5
-    pl = _Planta(r, ang, suelo, lista, paredes, estancias, alturas, desplazar)
+    if ajuste:
+        alturas.update({n: h for n, h in ajuste.get('alturas', {}).items() if n in alturas})
+    pl = _Planta(r, ang, suelo, lista, paredes, estancias, alturas, desplazar,
+                 fachada=(ajuste or {}).get('fachada') or FACHADA, ajuste=ajuste)
     if correcciones:
         pl.aplicar(r, ang, correcciones, desplazar)
     pl.informe_nube = informe_nube
@@ -310,13 +321,14 @@ def _puentes(lista, maximo=0.6):
 class _Planta:
     """Misma forma que planos.Planta (estancias, puertas, ventanas, macizo, exterior, p, viv)."""
 
-    def __init__(self, r, ang, suelo, paredes, por_id, estancias, alturas, desplazar):
+    def __init__(self, r, ang, suelo, paredes, por_id, estancias, alturas, desplazar, fachada=FACHADA, ajuste=None):
         dx, dy = desplazar
+        self._ajuste = ajuste
         mover = lambda v: np.array([v[0] + dx, v[1] + dy])
         for p in paredes:
             p.a, p.b = mover(p.a), mover(p.b)
         self.estancias = {n: Polygon([(x + dx, y + dy) for x, y in c.exterior.coords]) for n, c in estancias.items()}
-        self.fachada = FACHADA
+        self.fachada = fachada
         self.paredes = paredes
         union = unary_union(list(self.estancias.values()))
         # Tipo de cada pared: tabique si tiene estancia a los dos lados; si no, fachada (grosor hacia fuera)
@@ -325,14 +337,14 @@ class _Planta:
             n = np.array([-p.u[1], p.u[0]]); m = (p.a + p.b) / 2
             izq = union.contains(Point(*(m + n * 0.15))); der = union.contains(Point(*(m - n * 0.15)))
             if izq and der:
-                macizo.append(p.linea().buffer(TABIQUE / 2, cap_style='flat'))
+                macizo.append(p.linea().buffer(_grosor(p) / 2, cap_style='flat'))
                 p.tipo = 'tabique'
             else:
                 lado = -1 if izq else 1               # hacia fuera
-                macizo.append(p.linea().buffer(FACHADA * lado, single_sided=True, cap_style='flat'))
+                macizo.append(p.linea().buffer(fachada * lado, single_sided=True, cap_style='flat'))
                 p.tipo = 'fachada'
                 p.fuera = n * lado
-        macizo_bruto = unary_union(macizo).buffer(0.02).buffer(-0.02)
+        macizo_bruto = unary_union(macizo).buffer(0.02, join_style='mitre').buffer(-0.02, join_style='mitre')
         # Estancias a cara interior (quitando el grueso de las paredes)
         self.estancias = {n: _mayor(c.difference(macizo_bruto)) for n, c in self.estancias.items()}
         self.puertas, self.ventanas, huecos = [], [], []
@@ -345,7 +357,7 @@ class _Planta:
                 c = mover(_girar(_T(d)[:3, 3][[0, 2]] * [1, -1], ang))
                 s = float((c - p.a) @ p.u); w = d['dimensions'][0]
                 j1, j2 = p.a + p.u * (s - w / 2), p.a + p.u * (s + w / 2)
-                g = TABIQUE if p.tipo == 'tabique' else FACHADA
+                g = _grosor(p) if p.tipo == 'tabique' else fachada
                 pol = LineString([tuple(j1), tuple(j2)]).buffer(g + 0.02, cap_style='flat')
                 huecos.append(pol)
                 if tipo == 'paso' or w > 1.25:       # más ancho que una puerta: armario o paso, sin hoja
@@ -354,11 +366,11 @@ class _Planta:
                 lados = [(nom, est) for nom, est in self.estancias.items() if est.distance(LineString([tuple(j1), tuple(j2)])) < 0.25]
                 abre = _hacia_donde(lados, c, n)
                 sgn = 1 if abre and abre[1].contains(Point(*(c + n * 0.3))) else -1
-                off = n * sgn * (TABIQUE / 2 if p.tipo == 'tabique' else 0.0)
+                off = n * sgn * (g / 2 if p.tipo == 'tabique' else 0.0)
                 self.puertas.append({'id': d['identifier'][:6], 'poligono': pol, 'jambas': [tuple(j1 + off), tuple(j2 + off)],
                                      'estancia': abre[0] if abre else (lados[0][0] if lados else None), 'bisagra': 0,
                                      'altura': d['dimensions'][1], 'grosor': g, 'todas': [[tuple(j1 + off), tuple(j2 + off)]],
-                                     'supuesto': True})
+                                     'supuesto': True, 'pared': p.indice})
         for v in r.get('windows', []):
             p = idx.get(v.get('parentIdentifier'))
             if p is None:
@@ -367,14 +379,14 @@ class _Planta:
             s = float((c - p.a) @ p.u); w, h = v['dimensions'][0], v['dimensions'][1]
             j = [p.a + p.u * (s - w / 2), p.a + p.u * (s + w / 2)]
             fuera = getattr(p, 'fuera', np.array([-p.u[1], p.u[0]]))
-            o = [q + fuera * FACHADA for q in j]
+            o = [q + fuera * fachada for q in j]
             pol = Polygon([tuple(j[0]), tuple(j[1]), tuple(o[1]), tuple(o[0])])
             huecos.append(pol.buffer(0.01))
             y = _T(v)[1, 3]
             est = min(self.estancias, key=lambda n: self.estancias[n].distance(Point(*c)))
             self.ventanas.append({'id': v['identifier'][:6], 'estancia': est, 'poligono': pol, 'dentro': j, 'fuera': o,
                                   'normal': fuera, 'antepecho': round(y - h / 2 - suelo, 3), 'dintel': round(y + h / 2 - suelo, 3),
-                                  'fachada': FACHADA})
+                                  'fachada': fachada})
         self.macizo = macizo_bruto.difference(unary_union(huecos)) if huecos else macizo_bruto
         self.exterior = Polygon(unary_union(list(self.estancias.values()) + [macizo_bruto]).buffer(0.01).exterior)
         self.p = {}
@@ -429,6 +441,94 @@ class _Planta:
 
     def resumen(self):
         return {n: (round(c.area, 2)) for n, c in self.estancias.items()}
+
+    def _cara(self, punto, eje, otro):
+        """La cara de pared perpendicular a `eje` (0: x, 1: y) en `punto`: [(incógnita, coeficiente)] o None."""
+        tol = 0.01
+        for p in self.paredes:
+            if getattr(p, 'eje', None) != eje:
+                continue
+            lo, hi = sorted((p.a[1 - eje], p.b[1 - eje]))
+            if not lo - 0.15 <= otro <= hi + 0.15:
+                continue
+            caras = [(0.0, 0.0)] if p.tipo == 'fachada' else [(+1, 0.5), (-1, 0.5)]
+            for s, _ in caras:
+                if abs(p.a[eje] + s * _grosor(p) / 2 - punto) < tol:
+                    c = [(('pos', p.indice), 1.0)]
+                    if s:
+                        c.append((('grosor', p.indice), s / 2))
+                    return c
+        return None
+
+    def margen(self, a, b):
+        """Margen (95 %) de la distancia entre dos esquinas de estancia a lo largo de un eje, de las covarianzas del
+        ajuste; None si no se sabe (sin ajuste, pared que no va a escuadra o esquina que no está en una cara)."""
+        aj = self._ajuste
+        if not aj:
+            return None
+        d = np.subtract(b, a)
+        if abs(d[0]) < 1e-6:
+            eje = 1
+        elif abs(d[1]) < 1e-6:
+            eje = 0
+        else:
+            return None
+        ca, cb = self._cara(a[eje], eje, a[1 - eje]), self._cara(b[eje], eje, b[1 - eje])
+        if ca is None or cb is None:
+            return None
+        cov = aj['cov'][eje]
+        coef = {}
+        for k, v in cb:
+            coef[k] = coef.get(k, 0.0) + v
+        for k, v in ca:
+            coef[k] = coef.get(k, 0.0) - v
+        idx = cov['indices']
+        if any(k not in idx for k in coef):
+            return None
+        c = np.zeros(len(idx))
+        for k, v in coef.items():
+            c[idx[k]] += v
+        return float(1.96 * math.sqrt(max(c @ np.asarray(cov['C']) @ c, 0.0)))
+
+
+def _grosor(p):
+    return getattr(p, 'grosor', TABIQUE)
+
+
+def eje_de(p):
+    """0 si la pared es vertical en planta (se mueve en x), 1 si es horizontal, None si no va a escuadra."""
+    d = p.b - p.a
+    if abs(d[0]) < 1e-6:
+        return 0
+    if abs(d[1]) < 1e-6:
+        return 1
+    return None
+
+
+def _mover(lista, ajuste):
+    """Lleva cada pared a escuadra a la posición ajustada, y los extremos de las que acaban en ella, detrás."""
+    viejas = [(p.a.copy(), p.b.copy()) for p in lista]
+    nuevas = [[p.a.copy(), p.b.copy()] for p in lista]
+    for i, p in enumerate(lista):
+        aj = ajuste['paredes'].get(i)
+        e = eje_de(p)
+        if aj is None or e is None:
+            continue
+        delta = aj['pos'] - viejas[i][0][e]
+        nuevas[i][0][e] += delta; nuevas[i][1][e] += delta
+        lo, hi = sorted((viejas[i][0][1 - e], viejas[i][1][1 - e]))
+        for j, q in enumerate(lista):
+            if j == i:
+                continue
+            for k in (0, 1):
+                v = viejas[j][k]
+                if abs(v[e] - viejas[i][0][e]) < 0.03 and lo - 0.03 <= v[1 - e] <= hi + 0.03:
+                    nuevas[j][k][e] = viejas[j][k][e] + delta
+    for i, p in enumerate(lista):
+        p.a, p.b = nuevas[i]
+        aj = ajuste['paredes'].get(i)
+        if aj and aj.get('grosor'):
+            p.grosor = aj['grosor']
 
 
 def _mayor(g):

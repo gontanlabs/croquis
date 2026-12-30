@@ -14,6 +14,11 @@ El ajuste de Croquis en Python, antes de llevarlo a Android.
 - `planos.py`: láminas de distribución, cotas, alzado interior y sección dentro de la plantilla del estudio.
 - `prueba_vivienda.py`: piso inventado de seis estancias medido con el protocolo de campo; láminas en `salida/`.
 - `levantar.py <datos.json> [--laminas]`: un levantamiento real (en `../levantamientos/`, fuera de git).
+- `fase1.py <room.json> <respuestas.json> <salida.dxf> [--plantilla-minima] [--pdf]`: la fase 1 de punta a punta
+  (`docs/specs/fase1.md`). El escaneo del iPad da la forma y las medidas del láser, las cotas: ajuste por ejes de toda
+  la casa, margen de cada cota y «≈» en las que pasan de ±5 mm. Lo usa también `ipad.planos` con las respuestas
+  guardadas. Test: `../tests/test_fase1.py`, con un piso inventado.
+- `plantilla_minima.py`: una plantilla de prueba con lo justo para las láminas, para cuando no está la del estudio.
 - `imprimir.py <dxf> <láminas…>`: PDF con la consola de AutoCAD y las plumillas del estudio.
 
 ## Protocolo de campo (láser de mano y cinta)

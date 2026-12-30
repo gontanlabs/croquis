@@ -114,19 +114,22 @@ def responder(datos: Path, pedido):
 
 
 def planos(datos: Path, ident: str):
-    from estudio import leer_config
-    from imprimir import imprimir
-    from planos import laminas
+    import estudio
+    import imprimir
+    import planos as _planos
+    from fase1 import ajustar
     from prueba_roomplan import elegir
     c = _carpeta(datos, ident)
     estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
     r = roomplan.leer(c / 'room.json')
-    pl0 = roomplan.importar(r)
-    seccion, alzado = elegir(pl0)
+    aj = ajustar(r, estado.get('respuestas', {}))          # las medidas del láser, al modelo (fase 1)
+    seccion, alzado = elegir(roomplan.importar(r, ajuste=aj))
     caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
            'direccion': estado['nombre']}
-    dxf = laminas(None, c / 'estado-actual.dxf', caj, seccion, alzado, crear_planta=lambda d: roomplan.importar(r, d))
-    lam = leer_config()['laminas']
-    pdfs = imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')])
+    conf = estudio.leer_config()
+    dxf = _planos.laminas(None, c / 'estado-actual.dxf', caj, seccion, alzado, conf=conf,
+                          crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+    lam = conf['laminas']
+    pdfs = imprimir.imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')])
     base = c.relative_to(datos.resolve()).as_posix()
     return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs]}

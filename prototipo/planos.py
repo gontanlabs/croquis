@@ -23,6 +23,7 @@ from estudio import _punto_libre, leer_config
 from vivienda import Vivienda
 
 COTA_MINIMA = 0.30          # paredes más cortas no llevan cota (se leen en las vecinas)
+CUMPLE = 0.005              # m: margen (95 %) de una cota que se da por buena (C-015)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -148,6 +149,16 @@ def _cota(msp, conf, p1, p2, sep, texto='<>'):
     d.render()
 
 
+def _texto_cota(pl, a, b):
+    """«≈» delante si la cota no cumple ±5 mm (C-015). Las plantas de un escaneo (`roomplan`) saben el margen de cada
+    cota por el ajuste con el láser (`fase1`); sin margen, no se da por buena. Las de una vivienda medida, como hasta
+    ahora."""
+    if not hasattr(pl, 'margen'):
+        return '<>'
+    m = pl.margen(a, b)
+    return '<>' if m is not None and m <= CUMPLE else '≈<>'
+
+
 def _texto(msp, conf, texto, donde, capa=None, alto=None, rot=0.0):
     mt = msp.add_mtext(texto, dxfattribs={'layer': capa or conf['capas']['textos'], 'style': conf['estilo_texto'],
                                           'char_height': alto or conf['altura_texto'], 'rotation': rot})
@@ -213,7 +224,8 @@ def dibujar_planta(msp, pl: Planta, conf, margenes=None, seccion=None):
         pts = list(est.exterior.coords)[:-1]
         for a, b in zip(pts, pts[1:] + pts[:1]):
             if math.dist(a, b) >= COTA_MINIMA:
-                _cota(msp, conf, a, b, conf['separacion_cota'] if not _horario(pts) else -conf['separacion_cota'])
+                _cota(msp, conf, a, b, conf['separacion_cota'] if not _horario(pts) else -conf['separacion_cota'],
+                      texto=_texto_cota(pl, a, b))
     if seccion:
         (x0, y0), (x1, y1) = seccion['linea']
         u = _u((x0, y0), (x1, y1))
