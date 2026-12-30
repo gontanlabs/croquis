@@ -33,7 +33,11 @@ Una entrada por sesión, la más reciente arriba.
 - **Auditoría de productos, P7 y P4** (buzón de lab, id 20261230-155319-466f41): en «Estado», «Objetivo y medida»
   (95 % de paredes a 2 cm en el banco; revisión el 10-02-2027, del jefe del equipo como recomendada); «Pendiente de
   Jose», con su fecha y lo que cuesta, y sin el punto ya hecho del 24-11. Aviso «plantilla» del tablón: `ARRANQUE.md`
-  › 3 con «Se comprueba con:» y la entrada «listón» en `PROPIAS`.
+  › 3 con «Se comprueba con:» y la entrada «listón» en `PROPIAS`. Pendiente con «desde 26-11» (`cf17e81`, forma que
+  lee el panel).
+- **Turno pesado** (buzón de lab, id 20261230-163623-1218d4): el banco se para al cerrar la casa 42445429 (5 de 11)
+  para soltar el turno a tres renders y se relanza a la cola; `lanzar_banco.py` declara 3 GB (pico real 2,9) y añade al
+  registro. `todo.py` se salta las casas ya hechas.
 - **Siguiente:** cuando acabe `todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)

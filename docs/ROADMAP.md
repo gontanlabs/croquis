@@ -120,7 +120,7 @@ investigación de medidores (26-11); gitleaks en la comprobación y marcas ✅ �
 **Sigue parado:**
 
 - 🔄 **Banco de ARKitScenes, en el sobremesa (30-12):** once casas bajadas; `todo.py` con las cuatro variantes, lanzado
-  sin ventana por `levantamientos/arkitscenes/lanzar_banco.py` (pid 14608), en la cola del turno pesado; registro en
+  sin ventana por `levantamientos/arkitscenes/lanzar_banco.py` (3 GB), en la cola del turno pesado; se para tras la casa 42445429 para soltar el turno y se relanza (reanuda solo); registro en
   `levantamientos/arkitscenes/todo.log` y aviso al buzón al acabar. Las diez
   casas del 22-11 se quedaron en el portátil, fuera de Syncthing. Cómo reanudar: `prototipo/banco/README.md`.
 - **Código a medias, guardado como `wip`** (`fceb2c2`): `prototipo/banco/`, `detectar.py` (`caras_de_pared`),
