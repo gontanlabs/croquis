@@ -89,28 +89,21 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 
 ## Siguiente paso
 
-**Método (piloto, 26-11):** cada tarea en su sesión abierta en esta carpeta, con `python scripts/comprobar.py` antes de cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
+**Método (piloto, 26-11):** cada tarea en su sesión abierta en esta carpeta, con `python scripts/comprobar.py` antes de
+cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 
-**Veredicto del banco, once casas (30-12, `docs/DISENO.md` › Resultados):** el paso 3 no cumple ni con las mejoras:
-el 53 % de las paredes a 2 cm con el sesgo corregido (45 % tal cual; 95 % pedido). Como decía el arranque (§ 7), las
-cotas las da el láser (2 medidas por estancia, p95 8 mm el 24-11) y el escaneo queda para la forma, los huecos y qué
-medir. **Dónde falla:** el error se reparte (paredes de 2,5 a 4 m, 71 % a 2 cm; de menos de 1,5 m, 35 %), y seis
-paredes cortas cogen otra superficie siempre; afinar más el paso 3 no acerca los ±5 mm: se para aquí y se vuelve a
-medir en la revisión del 10-02-2027 (`docs/DISENO.md` › «Dónde falla»).
-**Siguiente: fase 1 de punta a punta sin Jose** (Plan › 2): del `plan.json` del escaneo del 21-11 y unas medidas de
-láser inventadas, el modelo de la vivienda y las láminas EA.01–EA.04 en la plantilla, con un test. Spec escrita y
-aprobada por el jefe del equipo (30-12, `docs/specs/fase1.md`): las medidas del láser, aplicadas al modelo con un ajuste
-por ejes, y «≈» en las cotas que no cumplen. Programada y en verde (`5724ce9`); revisada dos veces y arreglada (`c69db10`, 13 tests;
-con la casa del 21-11 sale el DXF). ✅ Terminada salvo la confirmación en casa.
-**PDF con AutoCAD (30-12):** las cuatro láminas salen en A3 con el AutoCAD 2026 del sobremesa (`9e8da53`), con
-las cotas ya con sus decimales.
-**Siguiente:** que las cotas no se pisen donde se amontonan (pasillo y armario de la casa del 21-11); después,
-secciones y alzados elegidos solos (C-007). La prueba en casa queda como confirmación («Pendiente de Jose»).
+**Dónde está (30-12):** el escaneo no da los ±5 mm (banco de once casas, `docs/DISENO.md` › Resultados; se vuelve a
+medir el 10-02-2027): las cotas las da el láser. ✅ Fase 1 de punta a punta (`docs/specs/fase1.md`) terminada salvo la
+confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumple, cuatro láminas en PDF con AutoCAD 2026
+del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisado en el PDF de la casa del 21-11).
 
-**Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
+**Siguiente:**
+1. ⏳ Pasada del `revisor` sobre `git diff 09356ae..HEAD` (las cotas que no se pisan) y arreglar lo aceptado.
+2. ⏳ Los dos tramos en diagonal del pasillo en la puerta del salón (casa del 21-11): vienen del escaneo.
+3. ⏳ Secciones y alzados elegidos solos (C-007).
 
-Método del banco (Jose, C-013: «si tienes un metodo vamos con el»): `python banco/todo.py` y `--informe` desde
-`prototipo/`; `--una` hace una casa por turno pesado.
+La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
+`veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
 
 ## Pendiente de Jose
 

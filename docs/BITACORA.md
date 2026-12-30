@@ -2,6 +2,27 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 (noche, 2) · Cotas y nombres que no se pisan
+
+- **Inicio:** `09356ae`.
+- **Hecho** (`9a5e349`): en la planta, cada texto de cota busca sitio libre (en medio, corrido por la línea, con otra
+  separación o fuera de las líneas de referencia) sin pisar otros textos, líneas de cota, líneas de referencia ni arcos
+  de puertas; la pared de enfrente con la misma cota no se repite. Si no cabe junto a su línea, va al lado con línea
+  de llamada (la 0,94 de la cocina y la 0,85 del pasillo de la casa del 21-11). Los nombres, después, en lo libre;
+  si no caben, solo el nombre o a 0,8 del tamaño (menos no se lee impreso) y, si ni así, fuera con llamada.
+- **Fallo de fondo encontrado al mirar el PDF:** los anchos de texto se calculaban un 40 % cortos (en AutoCAD el alto
+  de un TrueType es el de las mayúsculas); ahora con las proporciones de Arial.
+- La lámina de distribución de la plantilla mínima, sin cotas (capa congelada en su ventana).
+- Búsquedas vectorizadas con shapely 2: el dibujo pasa de 4 s a 0,3 s. `tests/test_cotas_sin_pisarse.py` (3 tests:
+  ningún texto pisa otro ni una pared, una cota por pareja de paredes iguales, nombre con llamada si no cabe).
+- **Casa del 21-11, revisada en el PNG del PDF:** ningún texto montado; todas las cotas dibujadas.
+- **Queda feo, no roto:** «ARMARIO» no cabe en el armario (lo llenan sus cotas y el giro de la puerta) y va al salón
+  con llamada que cruza la pared; el pasillo trae dos tramos en diagonal en la puerta del salón (≈0,86 y ≈0,91), que
+  vienen de la geometría del escaneo, no de las cotas. Los nombres se colocan pensando en las cotas también en la
+  lámina de distribución, donde no se ven.
+- **Siguiente:** pasada del `revisor` sobre `git diff 09356ae..HEAD`; después, los tramos en diagonal del pasillo y
+  C-007 (secciones y alzados elegidos solos).
+
 ## 2026-12-30 (noche) · Spec de la fase 1 de punta a punta
 
 - **Inicio:** `ec1835d`.
