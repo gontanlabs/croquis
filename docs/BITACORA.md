@@ -21,7 +21,9 @@ Una entrada por sesión, la más reciente arriba.
 - **Colores, idénticos a AutoCAD; grosores, los del `.ctb`.** AutoCAD saca los suyos algo más finos (su controlador
   de PDF los redondea a 1/600″: 0,80 → 0,72 mm, 0,13 → 0,085 mm); como mucho 0,08 mm. No se imita.
 - **Sin comprobar:** la plantilla real del estudio (fuentes SHX, `plot_style_name`), que no está en el sobremesa.
-- **Siguiente:** revisor sobre `git diff d7ab2a4..HEAD` sin `docs/`.
+- **CI en rojo** con `3b16f73`: faltaba pillow (ezdxf lo usa para dibujar) y, en Linux, ezdxf guarda la cabecera del
+  `.ctb` con enteros de 8 bytes (el zlib empieza en el 72, no en el 60). Arreglado en `5beb5ce`.
+- **Siguiente:** revisor sobre `git diff d7ab2a4..HEAD` sin `docs/` (en marcha) y la CI en verde.
 
 ## 2026-12-31 (madrugada) · Revisor de las secciones y alzados (C-007)
 
