@@ -115,9 +115,30 @@ fuera del repo. Tres escaneos de casas distintas (42444946, 42444966, 42445021).
   entre el 33 y el 78 % de las paredes a 2 cm o menos según la casa (mediana por casa de 6 a 52 mm). El sesgo con signo
   va de −55 a +25 mm según la casa, así que no es solo el del sensor. **Sigue sin cumplir.**
 
-**Siguiente, por este orden:** corregir el sesgo de 2 cm y volver a medir; que el paso 3 no se vaya a superficies vistas
-a través de cristales o espejos (exigir que la cara llegue al techo o al suelo y sea continua); arreglar el encaje de la
-primera casa; bajar más casas (el banco ya es automático) hasta tener decenas de paredes por caso del catálogo.
+**Once casas con las mejoras conectadas (30-12, `f8c0c4f`; `python banco/todo.py --informe`):** de 141 a 144
+paredes con cara, a 2 cm o menos:
+
+| Variante | Paredes a ≤2 cm | Media de las casas | Casas que cumplen el 95 % |
+|---|---|---|---|
+| tal cual (`base`) | 45 % (64 de 141) | 50 % | 1 de 11 (la de 3 paredes) |
+| sesgo del sensor corregido | **53 %** (76 de 144) | 53 % | 0 |
+| caras sin reflejos (`continua`) | 43 % (60 de 141) | 48 % | 1 de 11 |
+| las dos | 50 % (72 de 144) | 51 % | 0 |
+
+- **El paso 3 no cumple, ni con las mejoras:** la mejor variante se queda en el 53 %, lejos del 95 %. Corregir el
+  sesgo ayuda (+8 puntos) y en tres casas pasa del 80 %; la continuidad no ayuda, y en dos casas empeora la cola.
+- **Lo que manda son los errores grandes:** en siete casas el p90 pasa de 10 cm (hasta 46 cm). No son el sesgo de
+  2 cm, sino caras que se van a otra superficie o paredes que el esqueleto pone mal; la mediana por casa sigue en
+  unos 22 mm.
+- **Consecuencia (ARRANQUE › 7, decidido de antemano):** el escaneo solo no da la cara de la pared a 2 cm. Las cotas
+  las da el láser (2 medidas por estancia, viable el 24-11, p95 8 mm), y el escaneo queda para la forma, los huecos y
+  qué medir. El listón del paso 3 sigue como medida de la mejora del escaneo, con revisión el 10-02-2027 (ROADMAP ›
+  «Objetivo y medida»).
+
+**Siguiente, por este orden:** el sesgo corregido, por defecto en el paso 3; mirar con los dibujos de control las
+paredes con error de más de 10 cm (qué superficie coge y si el fallo es del esqueleto o del encaje del Faro), porque
+son las que tiran del porcentaje; y conectar el paso 4 (medidas de láser por estancia) al banco para medir el plano
+final con láser, que es lo que se promete (C-015).
 
 ## Orden de trabajo
 

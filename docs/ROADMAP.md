@@ -6,7 +6,7 @@
 
 **Objetivo y medida:** lo que quiere Jose, «un sistema o app lo mas sencillo e integrado posible que vender» (C-010),
 con planos a ±5 mm (C-004). Va bien si el banco de once casas deja el **95 % de las paredes a 2 cm o menos** en el paso 3
-(hoy, entre el 33 y el 78 %, cifra de 22-11). **Revisión: 10-02-2027** (un ciclo de seis semanas desde el 30-12). Si
+(hoy, 53 % con el sesgo corregido, once casas, 30-12). **Revisión: 10-02-2027** (un ciclo de seis semanas desde el 30-12). Si
 para entonces no llega, las cotas pasan al láser (2 medidas por estancia, viable el 24-11) y el equipo (negocio) le
 lleva a Jose «seguir, cambiar o cerrar» con los datos. Número y fecha, del jefe del equipo como recomendada (lab, id
 20261230-155319-466f41).
@@ -29,6 +29,8 @@ parches (C-011): diseño en `docs/DISENO.md`, banco de pruebas con ARKitScenes a
 **Noche del 2026-11-21:** banco de pruebas (`prototipo/banco/`) con diez casas de ARKitScenes y el láser Faro de
 referencia. El LiDAR del iPad mide de 12 a 22 mm corto hasta 2 m en las diez (sesgo corregible); el paso 3 (cara real de
 cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumple** todavía.
+**30-12, once casas con las mejoras conectadas:** 53 % de las paredes a 2 cm con el sesgo corregido (45 % tal cual);
+**no cumple**. Las cotas, del láser (arranque § 7); el escaneo, para la forma y qué medir.
 
 ## Lo que se sabe (investigación del 2026-11-21)
 
@@ -89,19 +91,18 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 
 **Método (piloto, 26-11):** cada tarea en su sesión abierta en esta carpeta, con `python scripts/comprobar.py` antes de cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 
-**Veredicto con el banco, sin esperar a la casa de Jose (30-12, auditoría de lab, cro 1 y 2):** las cuatro piezas del
-autónomo (sesgo, continuidad, elegir cara e informe por casas) ya están conectadas al paso 3 (`f8c0c4f`) y
-`python banco/todo.py` mide cada variante; `--informe` da la tabla por casas. Los datos del banco no estaban en el
-sobremesa (Syncthing no los copia): se bajan otra vez las once casas (`descargar.py 11` elige siempre las mismas).
-Después: pasar `todo.py` y escribir el porcentaje nuevo aquí y en `docs/DISENO.md` (la precisión prometida ya está
-decidida, C-015). La prueba en casa queda como confirmación («Pendiente de Jose»).
+**Veredicto del banco, once casas (30-12, `docs/DISENO.md` › Resultados):** el paso 3 no cumple ni con las mejoras:
+el 53 % de las paredes a 2 cm con el sesgo corregido (45 % tal cual; 95 % pedido). Como decía el arranque (§ 7), las
+cotas las da el láser (2 medidas por estancia, p95 8 mm el 24-11) y el escaneo queda para la forma, los huecos y qué
+medir. Siguiente, por este orden: (1) el sesgo corregido, por defecto en el paso 3; (2) mirar con los dibujos de
+control las paredes con error de más de 10 cm, que son las que tiran del porcentaje (siete casas con p90 de más de
+10 cm); (3) conectar el paso 4 (medidas de láser por estancia) al banco para medir el plano final con láser, que es lo
+que se promete (C-015). La prueba en casa queda como confirmación («Pendiente de Jose»).
 
 **Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 
-Seguir con el método del banco (Jose, C-013: «si tienes un metodo vamos con el»; al pausar: «pausamos y seguimos
-mañana»): leer `levantamientos/arkitscenes/resumen.json`, mirar las paredes que fallan casa por casa (dibujos de
-control), corregir el sesgo del sensor y las superficies vistas a través de cristales o espejos, y volver a medir hasta
-cumplir. Terminar la undécima casa (42446517) con `python banco/todo.py`.
+Método del banco (Jose, C-013: «si tienes un metodo vamos con el»): `python banco/todo.py` y `--informe` desde
+`prototipo/`; `--una` hace una casa por turno pesado.
 
 ## Pendiente de Jose
 
@@ -119,10 +120,9 @@ investigación de medidores (26-11); gitleaks en la comprobación y marcas ✅ �
 
 **Sigue parado:**
 
-- 🔄 **Banco de ARKitScenes, en el sobremesa (30-12):** once casas bajadas; `todo.py` con las cuatro variantes, lanzado
-  sin ventana por `levantamientos/arkitscenes/lanzar_banco.py` (3 GB), en la cola del turno pesado; se para tras la casa 42445429 para soltar el turno y se relanza (reanuda solo); registro en
-  `levantamientos/arkitscenes/todo.log` y aviso al buzón al acabar. Las diez
-  casas del 22-11 se quedaron en el portátil, fuera de Syncthing. Cómo reanudar: `prototipo/banco/README.md`.
+- ✅ **Banco de ARKitScenes, en el sobremesa (30-12):** once casas pasadas con las cuatro variantes (resumen en
+  `levantamientos/arkitscenes/resumen.json`; lanzador `lanzar_banco.py`, una casa por turno pesado). Las diez casas del
+  22-11 se quedaron en el portátil, fuera de Syncthing. Cómo reanudar: `prototipo/banco/README.md`.
 - **Código a medias, guardado como `wip`** (`fceb2c2`): `prototipo/banco/`, `detectar.py` (`caras_de_pared`),
   `alinear.py` (`alinear_a_planta`) y `roomplan.py` (opción `nube=`, **no fiable**: no usar todavía).
 - Datos del banco en `levantamientos/arkitscenes/` (unos 5,5 GB, fuera del repo): se pueden borrar y volver a bajar.

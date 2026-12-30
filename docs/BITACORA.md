@@ -42,7 +42,12 @@ Una entrada por sesión, la más reciente arriba.
   (pid 20816), en cola. Contestado a lab.
 - Aviso del turno pesado (id 20261230-173459-993f8e): Contenido esperaba detrás. `todo.py --una` y el lanzador hace
   una casa por turno, soltándolo entre casas; avisado Contenido por el buzón.
-- **Siguiente:** cuando acabe `todo.py`, porcentaje nuevo en el ROADMAP y en `docs/DISENO.md`.
+- **Banco terminado, 21:33** (aviso del banco, id 20261230-213328-b31d3f; fin de espera del panel): once casas, cuatro
+  variantes. Paredes a 2 cm: 45 % tal cual, **53 % con el sesgo corregido**, 43 % sin reflejos, 50 % las dos. No cumple
+  el 95 %; mandan los errores grandes (p90 de más de 10 cm en siete casas). En `docs/DISENO.md` › Resultados y en el
+  ROADMAP; las cotas, del láser (arranque § 7). Cifra mandada a lab.
+- **Siguiente:** sesgo corregido por defecto en el paso 3; mirar las paredes con más de 10 cm de error; paso 4 en el
+  banco.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)
 
