@@ -100,12 +100,12 @@ confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumpl
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
 alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF sin AutoCAD (`3b16f73`,
-revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`).
+revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`); su cajetín editable (`c62a52b`, revisor y arreglos `420aaac`).
 
 **Siguiente:**
-1. 🔄 **Cajetín editable** de cada vivienda (punto 4 de la spec del panel): hecho en `c62a52b`; falta el revisor.
-2. ⏳ Después, la fase 6 (probarlo en VLANC y preparar la venta) pide a Jose; lo siguiente sin él lo elige el chat
-   con el jefe al cerrar el cajetín.
+1. ⏳ **Elegir lo siguiente con el jefe** (skill `equipo`): la fase 6 (probarlo en VLANC y preparar la venta) y la 2
+   (app propia, cuenta de desarrollador de Apple) piden a Jose; sin él quedan, por ejemplo, publicar el panel en la red
+   del estudio o la prueba con la plantilla real cuando esté en el sobremesa.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

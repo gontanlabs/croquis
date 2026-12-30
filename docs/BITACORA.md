@@ -24,7 +24,12 @@ Una entrada por sesión, la más reciente arriba.
   la dirección es el nombre. Toda lectura y escritura de `estado.json`, con el cerrojo de `ipad` (el test de medidas
   y cajetín a la vez lo pilló: el iPad leía a medias lo que otro hilo reescribía). Probado en el navegador con el
   piso inventado: se guarda, se queda al recargar y sale en el DXF. 25 tests en `tests/test_panel.py`.
-- **Revisor** del cajetín: en marcha sobre `git diff 9d4fdfd..HEAD`.
+- **Revisor** (Opus) del cajetín sobre `git diff 9d4fdfd..HEAD`: sin actualizaciones perdidas ni interbloqueos;
+  3 menores y 2 detalles, arreglados en `420aaac`: el aviso de «ocupado» lo quitaba otra llamada, una respuesta tardía
+  podía grabar el cajetín de una vivienda en otra (ahora va solo el campo cambiado y se mira que siga abierta la
+  misma), una luz corregida en el iPad mientras salían los planos se borraba como sospechosa, y errores de entrada que
+  daban 500. Vuelto a probar en el navegador.
+- **Siguiente:** lo elige el chat con el jefe (ROADMAP › «Siguiente paso»).
 
 ## 2026-12-31 (madrugada, 2) · PDF sin AutoCAD (fase 5)
 
