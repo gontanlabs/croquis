@@ -131,8 +131,9 @@ def laminas(r, respuestas: dict, salida, conf=None, cajetin=None):
     seccion, alzado = elegir(roomplan.importar(r, ajuste=aj))
     caj = cajetin or {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
                       'direccion': ''}
+    aj['sin_sitio'] = []                     # cotas que no caben en la planta sin pisar otras
     dxf = _laminas(None, salida, caj, seccion, alzado, conf=conf,
-                   crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+                   crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj), avisos=aj['sin_sitio'])
     return dxf, aj
 
 
@@ -157,6 +158,8 @@ def main(argv):
         else:
             print(f'¡Ojo! {s["id"]} = {s["valor"]:.3f} no cuadra con las demás medidas (el modelo da '
                   f'{s["modelo"]:.3f}): vuelve a medirla, o la de la estancia de al lado.')
+    for c in aj['sin_sitio']:
+        print(f'¡Ojo! {c}: no cabe sin pisar otras y no se ha dibujado.')
     print(f'Láminas: {dxf}')
     if '--pdf' in argv:
         from estudio import leer_config

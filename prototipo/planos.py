@@ -15,6 +15,7 @@ from pathlib import Path
 
 import ezdxf
 import numpy as np
+import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
@@ -140,13 +141,312 @@ def _segmentos(geom):
                     yield a, b
 
 
-def _cota(msp, conf, p1, p2, sep, texto='<>'):
+def _cota(msp, conf, p1, p2, sep, texto='<>', donde=None):
+    """Cota alineada de p1 a p2, a `sep` (a la izquierda de p1→p2). `donde`: centro del texto, si no va en medio."""
     dx, dy = p2[0] - p1[0], p2[1] - p1[1]
     if dx < -1e-9 or (abs(dx) <= 1e-9 and dy < 0):
         p1, p2, sep = p2, p1, -sep
     d = msp.add_aligned_dim(p1=p1, p2=p2, distance=sep, dimstyle=conf['estilo_cota'], text=texto,
                             dxfattribs={'layer': conf['capas']['cotas']})
+    if donde is not None:
+        d.set_location(tuple(map(float, donde)), leader=False)
     d.render()
+    return d
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Colocación de cotas y nombres sin que se pisen
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def _ancho(texto, alto):
+    """Ancho de una línea de texto en Arial. En AutoCAD el alto de un texto TrueType es el de las mayúsculas (0,716
+    del cuerpo), así que una cifra (0,556 del cuerpo) mide 0,78 altos; se redondea hacia arriba."""
+    def letra(ch):
+        if ch in ",.;:|!il'":
+            return 0.40
+        if ch in ' ²':
+            return 0.45
+        if ch.isupper() or ch in 'mw':
+            return 1.20 if ch in 'MWmw' else 1.02
+        return 0.82
+    return sum(letra(ch) for ch in texto) * alto
+
+
+def _medidas_cota(msp, conf):
+    """(alto del texto, hueco alrededor, punta) de las cotas, en unidades del dibujo, del estilo de la plantilla."""
+    ds = msp.doc.dimstyles.get(conf['estilo_cota']) if msp.doc else None
+    if ds is None:
+        return conf['altura_texto'], 0.3 * conf['altura_texto'], 0.8 * conf['altura_texto']
+    esc = ds.dxf.get('dimscale', 1.0) or 1.0
+    return (ds.dxf.get('dimtxt', 0.18) * esc, ds.dxf.get('dimgap', 0.09) * esc, ds.dxf.get('dimasz', 0.18) * esc)
+
+
+def _cruz(u, v):
+    return float(u[0] * v[1] - u[1] * v[0])
+
+
+def _caja(centro, u, ancho, alto):
+    """Rectángulo de `ancho` a lo largo de `u` y `alto` de través, centrado en `centro`."""
+    c, u = np.asarray(centro, float), np.asarray(u, float)
+    n = np.array([-u[1], u[0]])
+    return Polygon([tuple(c + su * u * ancho / 2 + sn * n * alto / 2) for su, sn in ((-1, -1), (1, -1), (1, 1),
+                                                                                      (-1, 1))])
+
+
+def _rejilla(limites, paso):
+    x0, y0, x1, y1 = limites
+    X, Y = np.meshgrid(np.arange(x0, x1, paso), np.arange(y0, y1, paso), indexing='ij')
+    return np.column_stack([X.ravel(), Y.ravel()])
+
+
+def _cajas(centros, u, ancho, alto):
+    """`_caja` para muchos centros a la vez (shapely 2, vectorizado)."""
+    u = np.asarray(u, float)
+    n = np.array([-u[1], u[0]])
+    esquinas = [centros + su * u * ancho / 2 + sn * n * alto / 2 for su, sn in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return shapely.polygons(np.stack(esquinas, axis=1))
+
+
+def _dentro_de(zona, geoms):
+    """Qué geometrías caben enteras en `zona`."""
+    if zona.is_empty or not len(geoms):
+        return np.zeros(len(geoms), bool)
+    shapely.prepare(zona)
+    return shapely.contains(zona, geoms)
+
+
+def _tocan(zona, geoms):
+    if zona is None or zona.is_empty or not len(geoms):
+        return np.zeros(len(geoms), bool)
+    shapely.prepare(zona)
+    return shapely.intersects(zona, geoms)
+
+
+def _paredes_iguales(c1, c2):
+    """Dos paredes de una estancia, una frente a otra y con la misma cota escrita: basta con una."""
+    if c1['escrito'] != c2['escrito'] or abs(_cruz(c1['u'], c2['u'])) > 0.02:
+        return False
+    a1, b1 = (float(np.dot(np.asarray(p) - c1['a'], c1['u'])) for p in (c1['a'], c1['b']))
+    a2, b2 = sorted(float(np.dot(np.asarray(p) - c1['a'], c1['u'])) for p in (c2['a'], c2['b']))
+    solape = min(b1, b2) - max(a1, a2)
+    return solape >= 0.5 * min(c1['largo'], c2['largo'])
+
+
+def _cotas_planta(pl, conf, msp):
+    """Las cotas interiores de cada estancia, con la pared de enfrente que dice lo mismo como alternativa."""
+    cotas = []
+    for nom, est in pl.estancias.items():
+        pts = list(est.exterior.coords)[:-1]
+        propias = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            largo = math.dist(a, b)
+            if largo < COTA_MINIMA:
+                continue
+            texto = _texto_cota(pl, a, b)
+            escrito = ('≈' if texto.startswith('≈') else '') + f'{largo:.2f}'.replace('.', ',')
+            propias.append({'estancia': nom, 'a': np.array(a, float), 'b': np.array(b, float), 'largo': largo,
+                            'u': _u(a, b), 'dentro': -_hacia_fuera(est, a, b), 'texto': texto, 'escrito': escrito})
+        usadas = set()
+        for i, c in enumerate(propias):
+            if i in usadas:
+                continue
+            otras = [j for j in range(i + 1, len(propias)) if j not in usadas and _paredes_iguales(c, propias[j])]
+            usadas.update(otras[:1])
+            cotas.append([c] + [propias[j] for j in otras[:1]])
+    return sorted(cotas, key=lambda g: -g[0]['largo'])
+
+
+def _colocar_cota(c, est, sep0, medidas, ocupado, lineas, arcos):
+    """Primer sitio de la cota donde su texto no pisa nada: en medio, corrido a lo largo de la línea, con otra
+    separación o fuera de las líneas de referencia; sin tocar los arcos de las puertas si se puede. Devuelve
+    (separación, centro del texto, caja, línea) o None."""
+    h, gap, flecha = medidas
+    ancho, alto = _ancho(c['escrito'], h) + 2 * gap, h + 2 * gap
+    a, u, n, L = c['a'], c['u'], c['dentro'], c['largo']
+    dentro = est.buffer(-0.01)
+    for evitar in (arcos, None):
+        for sep in (sep0, 0.6 * sep0, 1.6 * sep0, 0.35 * sep0, 2.2 * sep0):
+            linea = LineString([tuple(a + n * sep), tuple(a + u * L + n * sep)])
+            if not dentro.contains(_pt(a + u * L / 2 + n * sep)) or linea.intersects(ocupado):
+                continue
+            libre = L / 2 - ancho / 2 - flecha
+            pasos = [0.0] + [s * k for k in np.arange(0.05, max(libre, 0) + 1e-9, 0.05) for s in (1, -1)]
+            fuera = ancho / 2 + 1.5 * flecha
+            for t in [L / 2 + d for d in pasos] + [L + fuera, -fuera]:
+                centro = a + u * t + n * sep
+                caja = _caja(centro, u, ancho, alto)
+                if (dentro.contains(caja) and not caja.intersects(ocupado) and not caja.intersects(lineas)
+                        and (evitar is None or not caja.intersects(evitar))):
+                    return sep, centro, caja, linea
+    return None
+
+
+def _sitio_fuera(est, ocupado, zona, tam, muros, textos, otras, paso=0.05, radio=2.5, cuantos=1500):
+    """Para el nombre de una estancia donde no cabe: el sitio libre más cercano fuera de ella y la línea que lo une a
+    ella, mejor si entra por la puerta sin cruzar paredes ni más estancias que aquella donde queda el texto (`otras`:
+    las demás estancias). Devuelve (centro, desde, hasta) o None."""
+    w, h = tam
+    libre = zona.difference(est.buffer(0.05)).difference(ocupado)
+    centros = _rejilla(est.buffer(radio).bounds, paso)
+    centros = centros[_dentro_de(libre, _cajas(centros, (1.0, 0.0), w, h))]
+    if not len(centros):
+        return None
+    centros = centros[np.argsort(shapely.distance(est, shapely.points(centros)), kind='stable')][:cuantos]
+    hondo = est.buffer(-0.08)
+    hondo = hondo if not hondo.is_empty else est
+    destinos = _rejilla(hondo.bounds, 0.1)
+    destinos = destinos[_dentro_de(hondo, shapely.points(destinos))]
+    if not len(destinos):
+        destinos = np.array([est.representative_point().coords[0]])
+    m, k = len(centros), len(destinos)
+    medio = np.array([w / 2, h / 2])
+    desde = np.clip(destinos[None, :, :], (centros - medio)[:, None, :], (centros + medio)[:, None, :])  # m × k × 2
+    hasta = np.broadcast_to(destinos[None, :, :], desde.shape)
+    tramos = shapely.linestrings(np.stack([desde, hasta], axis=2).reshape(m * k, 2, 2))
+    malo = _tocan(muros, tramos) | _tocan(textos, tramos)        # puede cruzar líneas de cota, no textos
+    cajas = _cajas(centros, (1.0, 0.0), w, h)
+    for o in otras:
+        ajena = ~_tocan(o, cajas)                                  # el texto no está en esa estancia...
+        malo |= (_tocan(o.buffer(-0.02), tramos).reshape(m, k) & ajena[:, None]).ravel()   # ...y la cruza
+    malo = malo.reshape(m, k)
+    largo = np.linalg.norm(hasta - desde, axis=2)
+    filas = np.flatnonzero(~malo.all(axis=1))
+    if len(filas):
+        f = filas[0]
+        c = int(np.argmin(np.where(malo[f], np.inf, largo[f])))
+    else:                                                          # no hay camino limpio: el más cercano
+        f, c = 0, int(np.argmin(largo[0]))
+    return tuple(map(float, centros[f])), tuple(map(float, desde[f, c])), tuple(map(float, hasta[f, c]))
+
+
+def _nombres(msp, conf, pl, ocupado, barridos, textos, arcos=None):
+    """Nombre y superficie de cada estancia en su sitio más despejado. Si no caben, con letra más pequeña, solo el
+    nombre (la superficie está en el cuadro), dentro del giro de una puerta sin pisar su arco y, si ni así, fuera de
+    la estancia, unido a ella con una línea."""
+    h = conf['altura_texto']
+    muros = unary_union([pl.macizo] + [v['poligono'] for v in pl.ventanas])
+    zona = pl.exterior.buffer(3.0).difference(muros.buffer(0.05))
+    for nom, est in sorted(pl.estancias.items(), key=lambda e: -e[1].area):
+        area = f'{est.area:.2f}'.replace('.', ',')
+        hecho = None
+        intentos = [[o for o in barridos + [ocupado] if not o.is_empty]]
+        if arcos is not None:
+            intentos.append([o for o in (arcos, ocupado) if not o.is_empty])
+        completo = f'{nom}\\PS. útil: {area} m²'
+        textos_nombre = ((completo, 1.0), (nom, 1.0), (completo, 0.8), (nom, 0.8))   # con menos de 0,8 no se lee
+        for obst, (texto, esc) in ((o, t) for o in intentos for t in textos_nombre):
+            lineas = texto.split('\\P')
+            ancho = max(_ancho(t, h * esc) for t in lineas)
+            alto = len(lineas) * 1.5 * h * esc
+            for rot in (0.0, 90.0):
+                tam = (ancho, alto) if rot == 0.0 else (alto, ancho)
+                sitio = _sitio_texto(est, obst, tam=tam, solo_si_cabe=True)
+                if sitio:
+                    hecho = (texto, esc, rot, sitio, tam)
+                    break
+            if hecho:
+                break
+        if hecho:
+            texto, esc, rot, sitio, tam = hecho
+            _texto(msp, conf, texto, sitio, alto=h * esc, rot=rot)
+        else:
+            tam = (_ancho(nom, h), 1.5 * h)
+            fuera = _sitio_fuera(est, ocupado.union(unary_union(barridos)) if barridos else ocupado, zona, tam,
+                                 muros, textos, [o for n, o in pl.estancias.items() if n != nom])
+            if not fuera:
+                continue
+            sitio, desde, hasta = fuera
+            _texto(msp, conf, nom, sitio)
+            msp.add_line(desde, hasta, dxfattribs={'layer': conf['capas']['textos'], 'color': 256})
+        w, hh = tam
+        puesto = box(sitio[0] - w / 2, sitio[1] - hh / 2, sitio[0] + w / 2, sitio[1] + hh / 2)
+        ocupado, textos = ocupado.union(puesto), textos.union(puesto)
+    return ocupado
+
+
+def _llamada(c, est, sep0, medidas, ocupado, lineas, zona, muros, radio=1.2, paso=0.05):
+    """Para una cota cuyo texto no cabe junto a su línea: la línea, a su separación, y el texto en el hueco libre más
+    cercano (en esta estancia, en otra o fuera), unido con una línea de llamada. Devuelve (separación, centro, caja,
+    línea) o None."""
+    h, gap, _ = medidas
+    ancho, alto = _ancho(c['escrito'], h) + 2 * gap, h + 2 * gap
+    a, u, n, L = c['a'], c['u'], c['dentro'], c['largo']
+    dentro = est.buffer(-0.01)
+    desp = _rejilla((-radio, -radio, radio + 1e-9, radio + 1e-9), paso)
+    dist = np.hypot(desp[:, 0], desp[:, 1])
+    desp, dist = desp[dist >= alto], dist[dist >= alto]
+    for evitar in (muros, None):                 # mejor si la llamada no cruza una pared
+        for sep in (sep0, 0.6 * sep0, 0.35 * sep0, 1.6 * sep0):
+            medio = a + u * L / 2 + n * sep      # la llamada sale del medio de la línea de cota
+            linea = LineString([tuple(a + n * sep), tuple(a + u * L + n * sep)])
+            if not dentro.contains(_pt(medio)) or linea.intersects(ocupado):
+                continue
+            propias = unary_union([linea] + [LineString([tuple(q), tuple(q + n * sep)]) for q in (a, a + u * L)])
+            libre = zona.difference(ocupado).difference(lineas).difference(propias.buffer(gap))
+            centros = medio + desp
+            tramos = shapely.linestrings(np.stack([np.broadcast_to(medio, centros.shape), centros], axis=1))
+            bien = _dentro_de(libre, _cajas(centros, u, ancho, alto)) & ~_tocan(ocupado, tramos)
+            if evitar is not None:
+                bien &= ~_tocan(evitar, tramos)
+            if bien.any():
+                k = int(np.argmin(np.where(bien, dist, np.inf)))
+                return sep, centros[k], _caja(centros[k], u, ancho, alto), linea
+    return None
+
+
+def _cotas_y_nombres(msp, conf, pl, barridos):
+    """Cotas interiores y nombres de las estancias, colocados de modo que ningún texto pise otro ni una línea de cota.
+    Una cota cuyo texto no cabe junto a su línea lo lleva al lado, con una línea de llamada. Devuelve las que no
+    caben de ningún modo (no se dibujan: se avisa)."""
+    medidas = _medidas_cota(msp, conf)
+    sep0 = conf['separacion_cota']
+    textos, lineas, omitidas, sin_sitio = [], [], [], []
+    # las hojas y arcos de las puertas (los barridos llevan 5 cm de holgura)
+    arcos = unary_union([b.buffer(-0.05).boundary for b in barridos]).buffer(0.02) if barridos else None
+
+    def ocupado():
+        return unary_union(textos) if textos else Polygon()
+
+    def bandas(ancho):
+        return unary_union([ln.buffer(ancho) for ln in lineas]) if lineas else Polygon()
+
+    def dibujar(c, sitio, llamada=False):
+        sep, centro, caja, linea = sitio
+        izq = _cruz(c['u'], c['dentro']) > 0          # la cota va a la izquierda de a→b
+        d = _cota(msp, conf, tuple(c['a']), tuple(c['b']), sep if izq else -sep, texto=c['texto'], donde=centro)
+        if llamada:
+            d.set_location(tuple(map(float, centro)), leader=True)
+            d.render()
+        textos.append(caja)
+        lineas.append(linea)
+        # y sus líneas de referencia, de la pared a la línea de cota
+        lineas.extend(LineString([tuple(q), tuple(q + c['dentro'] * sep)]) for q in (c['a'], c['b']))
+
+    for grupo in _cotas_planta(pl, conf, msp):
+        est = pl.estancias[grupo[0]['estancia']]
+        for c in grupo:
+            sitio = _colocar_cota(c, est, sep0, medidas, ocupado(), bandas(medidas[1]), arcos)
+            if sitio:
+                dibujar(c, sitio)
+                break
+        else:
+            sin_sitio.append(grupo[0])
+    zona = pl.exterior.buffer(1.5).difference(pl.macizo.buffer(0.02))
+    if pl.ventanas:
+        zona = zona.difference(unary_union([v['poligono'] for v in pl.ventanas]).buffer(0.02))
+    if arcos is not None:
+        zona = zona.difference(arcos)
+    huecos = unary_union([pl.macizo] + [v['poligono'] for v in pl.ventanas])     # paredes y ventanas
+    for c in sin_sitio:
+        sitio = _llamada(c, pl.estancias[c['estancia']], sep0, medidas, ocupado(), bandas(medidas[1]), zona,
+                         huecos)
+        if sitio:
+            dibujar(c, sitio, llamada=True)
+        else:
+            omitidas.append(f'{c["estancia"]}: cota de {c["escrito"]} m')
+    _nombres(msp, conf, pl, unary_union([ocupado(), bandas(medidas[1])]), barridos, ocupado(), arcos)
+    return omitidas
 
 
 def _texto_cota(pl, a, b):
@@ -230,22 +530,7 @@ def dibujar_planta(msp, pl: Planta, conf, margenes=None, seccion=None):
             n = -n
         arco = [tuple(bis + r * (math.cos(t) * u + math.sin(t) * n)) for t in np.linspace(0, math.pi / 2, 12)]
         barridos.append(Polygon([tuple(bis)] + arco).buffer(0.05))
-    for nom, est in pl.estancias.items():
-        area = f'{est.area:.2f}'.replace('.', ',')
-        x0, y0, x1, y1 = est.bounds
-        estrecha = (x1 - x0) < 1.6 and (y1 - y0) > (x1 - x0)
-        cotas = est.buffer(-conf['separacion_cota'], join_style='mitre')
-        lineas_cota = [cotas.exterior.buffer(0.06)] if isinstance(cotas, Polygon) and not cotas.is_empty else []
-        ancho = max(len(nom), len(f'S. útil: {area} m²')) * 0.6 * conf['altura_texto']
-        alto = 2 * 1.5 * conf['altura_texto']
-        tam = (alto, ancho) if estrecha else (ancho, alto)
-        _texto(msp, conf, f'{nom}\\PS. útil: {area} m²', _sitio_texto(est, barridos + lineas_cota, tam=tam),
-               rot=90.0 if estrecha else 0.0)
-        pts = list(est.exterior.coords)[:-1]
-        for a, b in zip(pts, pts[1:] + pts[:1]):
-            if math.dist(a, b) >= COTA_MINIMA:
-                _cota(msp, conf, a, b, conf['separacion_cota'] if not _horario(pts) else -conf['separacion_cota'],
-                      texto=_texto_cota(pl, a, b))
+    omitidas = _cotas_y_nombres(msp, conf, pl, barridos)
     if seccion:
         (x0, y0), (x1, y1) = seccion['linea']
         u = _u((x0, y0), (x1, y1))
@@ -253,6 +538,7 @@ def dibujar_planta(msp, pl: Planta, conf, margenes=None, seccion=None):
             q = np.array((x, y)) + u * s * 0.4
             msp.add_line((x, y), tuple(q), dxfattribs={'layer': c['textos'], 'color': 256, 'lineweight': 50})
             _texto(msp, conf, letra, tuple(q + u * s * 0.25), alto=conf['altura_texto'] * 2)
+    return omitidas
 
 
 def rellenar_cuadro(msp, conf, estancias: dict, origen=None):
@@ -281,20 +567,25 @@ def rellenar_cuadro(msp, conf, estancias: dict, origen=None):
     return filas
 
 
-def _sitio_texto(est: Polygon, obstaculos, paso=0.05, tam=(0.0, 0.0)):
+def _sitio_texto(est: Polygon, obstaculos, paso=0.05, tam=(0.0, 0.0), solo_si_cabe=False):
     """Punto de la estancia donde cabe un texto de tamaño `tam` (ancho, alto, ya girado), lo más lejos posible de
-    las paredes, las cotas y los abatimientos de las puertas."""
-    libre = est.difference(unary_union(obstaculos)) if obstaculos else est
+    las paredes, las cotas y los abatimientos de las puertas. Con `solo_si_cabe`, None si no cabe entero."""
+    libre = est.buffer(-0.03) if solo_si_cabe else est        # que el nombre no toque las paredes
+    libre = libre.difference(unary_union(obstaculos)) if obstaculos else libre
     if libre.is_empty:
+        if solo_si_cabe:
+            return None
         libre = est
     borde = unary_union([est.exterior] + [o.boundary for o in obstaculos if o.intersects(est)])
     x0, y0, x1, y1 = est.bounds
     w, h = tam
     if w:
-        cabe = [(float(x), float(y)) for x in np.arange(x0, x1, paso) for y in np.arange(y0, y1, paso)
-                if libre.contains(box(x - w / 2, y - h / 2, x + w / 2, y + h / 2))]
-        if cabe:
-            return max(cabe, key=lambda q: borde.distance(_pt(q)))
+        centros = _rejilla(est.bounds, paso)
+        cabe = centros[_dentro_de(libre, _cajas(centros, (1.0, 0.0), w, h))]
+        if len(cabe):
+            return tuple(map(float, cabe[int(np.argmax(shapely.distance(borde, shapely.points(cabe))))]))
+        if solo_si_cabe:
+            return None
     mejor, dist = None, -1.0
     for x in np.arange(x0, x1, paso):
         for y in np.arange(y0, y1, paso):
@@ -526,9 +817,10 @@ def _cajetin(lay, conf, valores):
 
 
 def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, conf: dict | None = None,
-            crear_planta=None):
+            crear_planta=None, avisos: list | None = None):
     """Dibuja planta, sección y alzado en la plantilla y la guarda en `salida` (DXF). `crear_planta(desplazar)`
-    sustituye a la planta de una vivienda medida (p. ej. la de un escaneo de RoomPlan, `roomplan.importar`)."""
+    sustituye a la planta de una vivienda medida (p. ej. la de un escaneo de RoomPlan, `roomplan.importar`). En
+    `avisos` se añaden las cotas de la planta que no caben sin pisar otras."""
     conf = conf or leer_config()
     doc = ezdxf.readfile(conf['plantilla'])
     _sin_redondeo_cero(doc)
@@ -545,7 +837,9 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, c
     d = (cx - centro_viv[0], cy - centro_viv[1])
     pl = crear_planta(d) if crear_planta else Planta(viv, d)
     linea = [(x + d[0], y + d[1]) for x, y in seccion['linea']]
-    dibujar_planta(msp, pl, conf, seccion={'linea': linea})
+    omitidas = dibujar_planta(msp, pl, conf, seccion={'linea': linea})
+    if avisos is not None:
+        avisos.extend(omitidas)
     x1, y1 = np.array([c for e in pl.estancias.values() for c in e.exterior.coords]).max(0)
     rellenar_cuadro(msp, conf, pl.estancias, origen=(x1 + 1.0, y1))
     for nom in ('distribucion', 'cotas'):

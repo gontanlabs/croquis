@@ -34,11 +34,13 @@ def crear(ruta: Path) -> dict:
     blk.add_lwpolyline([(0, 0), (18, 0), (18, 4), (0, 4)], close=True)
     for i, etiqueta in enumerate(caj['campos'].values()):
         blk.add_attdef(etiqueta, (0.5, 3.3 - i * 0.7), dxfattribs={'height': 0.3})
-    for nombre in conf['laminas'].values():
+    for clave, nombre in conf['laminas'].items():
         lay = doc.layouts.new(nombre)
         # A3 apaisado para «DWG To PDF»; la presentación va en cm (1 unidad = 10 mm), como la de los estudios
         lay.page_setup(size=(420, 297), units='mm', scale=(10, 1), name='ISO_full_bp_A3', device='DWG To PDF.pc3')
-        lay.add_viewport(center=(21, 17.5), size=(38, 22), view_center_point=(0, 0), view_height=11)   # sobre el cajetín
+        vp = lay.add_viewport(center=(21, 17.5), size=(38, 22), view_center_point=(0, 0), view_height=11)  # sobre el cajetín
+        if clave == 'distribucion':          # la distribución, sin cotas (como en la plantilla de un estudio)
+            vp.frozen_layers = [conf['capas']['cotas']]
         lay.add_blockref(caj['bloque'], (22, 0.5)).add_auto_attribs({e: '' for e in caj['campos'].values()})
     doc.saveas(ruta)
     conf['plantilla'] = str(ruta)
