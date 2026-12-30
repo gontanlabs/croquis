@@ -47,8 +47,9 @@ Una entrada por sesión, la más reciente arriba.
   el 95 %; mandan los errores grandes (p90 de más de 10 cm en siete casas). En `docs/DISENO.md` › Resultados y en el
   ROADMAP; las cotas, del láser (arranque § 7). Cifra mandada a lab.
 - Sesgo corregido, por defecto en `paso3.probar` (las variantes de `todo.py`, explícitas).
-- **Siguiente:** mirar las paredes con más de 10 cm de error; paso 4 en el
-  banco.
+- **Dónde falla el paso 3** (`docs/DISENO.md`): seis paredes cortas cogen otra superficie siempre; sin ellas, 63 %.
+  Por largo: 71 % a 2 cm de 2,5 a 4 m, 35 % por debajo de 1,5 m. Se para de afinar (apetito); revisión el 10-02-2027.
+- **Siguiente:** fase 1 de punta a punta sin Jose (`plan.json` del 21-11 + medidas inventadas → láminas), con su spec.
 
 ## 2026-12-22 · Conexiones entre chats (buzón)
 

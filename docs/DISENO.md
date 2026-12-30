@@ -135,9 +135,17 @@ paredes con cara, a 2 cm o menos:
   qué medir. El listón del paso 3 sigue como medida de la mejora del escaneo, con revisión el 10-02-2027 (ROADMAP ›
   «Objetivo y medida»).
 
-**Siguiente, por este orden:** el sesgo corregido, por defecto en el paso 3; mirar con los dibujos de control las
-paredes con error de más de 10 cm (qué superficie coge y si el fallo es del esqueleto o del encaje del Faro), porque
-son las que tiran del porcentaje; y conectar el paso 4 (medidas de láser por estancia) al banco para medir el plano
+**Dónde falla (30-12, con el sesgo corregido; 48 paredes, tres arranques cada una):**
+- Seis paredes, todas cortas (1,1 a 1,5 m), fallan por más de 10 cm en las tres repeticiones, sea cual sea el
+  arranque, y con un ajuste limpio (2 a 3 mm): el algoritmo coge de forma estable otra superficie plana, casi siempre
+  por detrás de la cara real (15 de 18 hacia fuera). Sin ellas, el 63 % a 2 cm: no son la causa principal.
+- El error depende del largo: paredes de 2,5 a 4 m, 71 % a 2 cm (mediana 13 mm); de 1,5 a 2,5 m, 58 %; de menos de
+  1,5 m, 35 % (mediana 56 mm). A 3 cm, el 59 % de todo; a 5 cm, el 67 %.
+- **Conclusión técnica:** el escaneo da del orden de 1 a 2 cm en las paredes largas y falla en los tramos cortos
+  (jambas, mochetas, frentes de armario), que el láser mide igual de rápido. Afinar más el paso 3 no acerca los
+  ±5 mm; se para aquí (apetito del ciclo) y se mide otra vez en la revisión del 10-02-2027.
+
+**Siguiente:** el paso 3 queda como está (sesgo corregido por defecto, `ca48e78`); conectar el paso 4 (medidas de láser por estancia) al banco para medir el plano
 final con láser, que es lo que se promete (C-015).
 
 ## Orden de trabajo

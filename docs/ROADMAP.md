@@ -94,10 +94,12 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 **Veredicto del banco, once casas (30-12, `docs/DISENO.md` › Resultados):** el paso 3 no cumple ni con las mejoras:
 el 53 % de las paredes a 2 cm con el sesgo corregido (45 % tal cual; 95 % pedido). Como decía el arranque (§ 7), las
 cotas las da el láser (2 medidas por estancia, p95 8 mm el 24-11) y el escaneo queda para la forma, los huecos y qué
-medir. Siguiente, por este orden (el sesgo corregido ya va por defecto en el paso 3): (1) mirar con los dibujos de
-control las paredes con error de más de 10 cm, que son las que tiran del porcentaje (siete casas con p90 de más de
-10 cm); (2) conectar el paso 4 (medidas de láser por estancia) al banco para medir el plano final con láser, que es lo
-que se promete (C-015). La prueba en casa queda como confirmación («Pendiente de Jose»).
+medir. **Dónde falla:** el error se reparte (paredes de 2,5 a 4 m, 71 % a 2 cm; de menos de 1,5 m, 35 %), y seis
+paredes cortas cogen otra superficie siempre; afinar más el paso 3 no acerca los ±5 mm: se para aquí y se vuelve a
+medir en la revisión del 10-02-2027 (`docs/DISENO.md` › «Dónde falla»).
+**Siguiente: fase 1 de punta a punta sin Jose** (Plan › 2): del `plan.json` del escaneo del 21-11 y unas medidas de
+láser inventadas, el modelo de la vivienda y las láminas EA.01–EA.04 en la plantilla, con un test. Tarea grande: antes,
+`docs/specs/fase1.md`, aprobada por el jefe del equipo. La prueba en casa queda como confirmación («Pendiente de Jose»).
 
 **Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 
