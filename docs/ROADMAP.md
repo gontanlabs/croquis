@@ -102,10 +102,10 @@ pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos 
 alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`).
 
 **Siguiente:**
-1. ⏳ **PDF sin AutoCAD** (fase 5 del plan): las láminas, con sus plumillas, impresas por el programa (ezdxf con su
-   salida a PDF), para no depender del AutoCAD del sobremesa; el panel web (fase 4) las sacará en un servidor. Antes de
-   programar, `docs/specs/pdf-sin-autocad.md` aprobada por el jefe, con el PDF de AutoCAD de la casa del 21-11 como
-   referencia. Elegido por el chat el 31-12: la fase 2 (app propia) pide la cuenta de desarrollador de Apple.
+1. 🔄 **PDF sin AutoCAD** (fase 5 del plan): las láminas, con sus plumillas, impresas por el programa (ezdxf con su
+   salida a PDF), para no depender del AutoCAD del sobremesa; el panel web (fase 4) las sacará en un servidor. Spec
+   `docs/specs/pdf-sin-autocad.md`, aprobada por el jefe (`27cb55a`): toca programarla, empezando por el encaje en el
+   papel y las plumillas. Elegido por el chat el 31-12: la fase 2 (app propia) pide la cuenta de desarrollador de Apple.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
