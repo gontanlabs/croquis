@@ -77,10 +77,11 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 - ✅ **Cuadro de superficies:** Croquis lo rellena con las áreas reales de cada estancia (`prototipo/cuadro.py`,
   `planos.rellenar_cuadro`) si el estudio pone `cuadro.capa` en su configuración (tarea `0a6a0fc6` del autónomo,
   traída a `main` el 30-12). Falta probarlo con la plantilla real, que vive fuera del repo y no está en el sobremesa.
-- 🔄 **Secciones y alzados** (C-007, «las suficientes»): elegidos solos desde el 30-12 (`prototipo/vistas.py`): una
+- ✅ **Secciones y alzados** (C-007, «las suficientes»): elegidos solos desde el 30-12 (`prototipo/vistas.py`): una
   sección longitudinal y una transversal, más las que hagan falta para cortar cada estancia, un alzado de la cocina y
-  de cada baño, y alzados hasta que toda altura (estancia, puerta, ventana) salga acotada. Vigas y escalones, cuando
-  el modelo los tenga.
+  de cada baño, alzados hasta que toda altura (estancia, puerta, ventana) salga acotada y, si algo no sale en ninguna
+  pared, más secciones; lo que aun así quede se avisa. Revisado y arreglado (`2c19a62`). Vigas y escalones, cuando el
+  modelo los tenga.
 - ✅ **Tecnología:** la de C-010 (Expo y expo-roomplan para la app; Python con shapely y ezdxf para el ajuste y el DXF;
   el PDF, en la fase 5).
 - ✅ **Identificador Android:** no aplica, Android quedó fuera (C-010).
@@ -93,15 +94,18 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
 **Método (piloto, 26-11):** cada tarea en su sesión abierta en esta carpeta, con `python scripts/comprobar.py` antes de
 cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 
-**Dónde está (30-12):** el escaneo no da los ±5 mm (banco de once casas, `docs/DISENO.md` › Resultados; se vuelve a
+**Dónde está (31-12):** el escaneo no da los ±5 mm (banco de once casas, `docs/DISENO.md` › Resultados; se vuelve a
 medir el 10-02-2027): las cotas las da el láser. ✅ Fase 1 de punta a punta (`docs/specs/fase1.md`) terminada salvo la
 confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumple, cuatro láminas en PDF con AutoCAD 2026
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
-pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`).
+pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
+alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`).
 
 **Siguiente:**
-1. 🔄 Secciones y alzados elegidos solos (C-007, `docs/specs/secciones-y-alzados.md`): hecho en `7baa76d`; falta la
-   pasada del `revisor` sobre `git diff a58cc48..HEAD` y arreglar lo aceptado.
+1. ⏳ **PDF sin AutoCAD** (fase 5 del plan): las láminas, con sus plumillas, impresas por el programa (ezdxf con su
+   salida a PDF), para no depender del AutoCAD del sobremesa; el panel web (fase 4) las sacará en un servidor. Antes de
+   programar, `docs/specs/pdf-sin-autocad.md` aprobada por el jefe, con el PDF de AutoCAD de la casa del 21-11 como
+   referencia. Elegido por el chat el 31-12: la fase 2 (app propia) pide la cuenta de desarrollador de Apple.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

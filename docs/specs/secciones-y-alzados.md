@@ -64,11 +64,12 @@ Una sesión. Si a mitad no está la elección con su test, se para y se vuelve a
 
 ## Terminado cuando
 
-- [ ] `python scripts/comprobar.py` en verde y la CI en verde.
-- [ ] En la casa del 21-11 y en el piso de `test_fase1`, `pendientes` vacío: cada estancia, puerta y ventana con sus
-      alturas acotadas en alguna vista (test).
-- [ ] Al menos una sección en cada dirección; ninguna vista se monta sobre otra en el modelo (test).
-- [ ] PDF de la casa del 21-11 mirado en PNG: todas las vistas dentro de su lámina, con su título, y las letras de las
-      secciones en la planta.
-- [ ] Revisión sin hallazgos de corrección abiertos.
+- [x] `python scripts/comprobar.py` en verde y la CI en verde.
+- [x] En la casa del 21-11 y en el piso de `test_fase1`, `pendientes` vacío: cada estancia, puerta y ventana con sus
+      alturas acotadas en alguna vista (test en el piso, con más puertas y ventanas; la casa, a mano el 31-12: sus
+      datos están fuera de git). Y lo que cubre cada vista sale de verdad en su dibujo (test).
+- [x] Al menos una sección en cada dirección; ninguna vista se monta sobre otra en el modelo (test).
+- [x] PDF de la casa del 21-11 mirado en PNG: todas las vistas dentro de su lámina, con su título, y las letras de las
+      secciones en la planta (31-12: 3 secciones y 7 alzados en seis hojas).
+- [x] Revisión sin hallazgos de corrección abiertos (revisor del 30-12, arreglado en `2c19a62`).
 - [ ] Jose lo ha probado y dado por bueno (va con la confirmación en casa de «Pendiente de Jose»).

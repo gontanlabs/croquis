@@ -2,6 +2,25 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (madrugada) · Revisor de las secciones y alzados (C-007)
+
+- **Inicio:** `4a31361`. Revisor (Opus) sobre `git diff a58cc48..HEAD` sin `docs/`: 3 hallazgos y un hueco de tests,
+  todo arreglado en `2c19a62`, cada arreglo con su test que falla sin él:
+  - Una sección podía ir a lo largo de una fachada, por dentro del polígono de sus puertas (el margen se medía desde
+    el eje, sin grosor): dibujaba dinteles flotando y daba las puertas por acotadas. Ahora se mide con el grosor real
+    y los huecos, y un hueco solo cuenta si la línea atraviesa su pared.
+  - El alzado no acotaba el dintel que pasa de la altura de la estancia (escaneo frente a láser). Vuelve a salir.
+  - Lo que ningún alzado recoge (ventanas en un tabique) se quedaba sin vista y sin aviso. Ahora se corta con más
+    secciones, y lo que quede lo dicen `vistas.sin_vista`, la fase 1, el iPad y la prueba de RoomPlan.
+  - Tests nuevos que miran el dibujo, no solo el modelo: lo que cubre cada vista sale acotado en su DXF.
+- **Visto al mirar el PDF:** con puertas en los dos extremos de una estancia (el pasillo de la casa), su cota de altura
+  se montaba con la de una puerta. Ahora va al centro. Y una sección sin título (la de `levantamiento.py`) volvía a
+  salir sin rótulo: arreglado.
+- **Casa del 21-11** (PDF de AutoCAD mirado en PNG): 3 secciones mejor repartidas (antes, B y C casi pegadas) y 7
+  alzados, nada pendiente; seis hojas.
+- **Sin comprobar:** `_copiar_presentacion` con una plantilla real que lleve imágenes, WIPEOUT o tablas.
+- **Siguiente:** PDF sin AutoCAD (fase 5), empezando por su spec.
+
 ## 2026-12-30 (noche, 5) · Secciones y alzados elegidos solos (C-007)
 
 - **Inicio:** `a58cc48`. Spec `docs/specs/secciones-y-alzados.md`, aprobada por el jefe (`f488352`): lo imprescindible
