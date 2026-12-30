@@ -32,6 +32,12 @@ C-009, para uso de Jose.
 - Láminas en la plantilla del estudio que AutoCAD imprime con sus plumillas, revisadas una a una (bitácora del 21-11).
 - No se enseña fuera nada que no pase el banco; en el portfolio, solo con permiso de VLANC.
 
+**Se comprueba con:** `python scripts/comprobar.py`, entrada «listón» de `PROPIAS` (vivienda inventada a ±5 mm por
+estancia, cuadro de superficies contra el polígono y cara de pared sin reflejos). El 95 % del paso 3, con
+`python banco/todo.py --informe` desde `prototipo/`: no cabe en `PROPIAS` porque necesita los 5,5 GB del banco, fuera
+del repo; se pasa a mano y la cifra va al ROADMAP. Las láminas, revisadas una a una en AutoCAD (lo juzga el crítico
+contra la plantilla del estudio).
+
 ## 4. Qué necesita
 
 | Qué | ¿Lo hay? | Quién lo consigue |

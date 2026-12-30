@@ -32,6 +32,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 PROPIAS = [
     ("sin datos de clientes en git", [sys.executable, "scripts/sin_datos_clientes.py"], True),
     ("ruff (errores reales)", [sys.executable, "-m", "ruff", "check", "--quiet", "."], True),
+    # El listón de docs/ARRANQUE.md › 3 que cabe en el repo: la vivienda inventada cierra a ±5 mm por estancia, el
+    # cuadro de superficies da el área del polígono y la cara de pared no se va a un reflejo.
+    ("listón: vivienda a ±5 mm, superficies y reflejos",
+     [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+      "tests/test_vivienda.py", "tests/test_cuadro_superficies.py", "tests/test_elegir_cara.py"], True),
 ]
 
 # Croquis: los tests tardan menos de un segundo, así que también van antes de cada commit.
