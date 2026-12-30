@@ -131,11 +131,14 @@ def planta(r, respuestas: dict, desplazar=(0.0, 0.0)):
 
 def laminas(r, respuestas: dict, salida, conf=None, cajetin=None):
     """DXF con las láminas (distribución, cotas, alzados y secciones, C-007) del escaneo ajustado con el láser. En
-    `aj['hojas']`, las presentaciones por imprimir; en `aj['sin_sitio']`, las cotas y vistas que no caben."""
+    `aj['hojas']`, las presentaciones por imprimir; en `aj['sin_sitio']`, las cotas y vistas que no caben; en
+    `aj['sin_vista']`, lo que no sale acotado en ninguna sección ni alzado."""
     from planos import laminas as _laminas
-    from vistas import elegir
+    from vistas import elegir, sin_vista
     aj = ajustar(r, respuestas)
-    seccion, alzado = elegir(roomplan.importar(r, ajuste=aj))
+    pl = roomplan.importar(r, ajuste=aj)
+    seccion, alzado = elegir(pl)
+    aj['sin_vista'] = sin_vista(pl, seccion, alzado)     # lo que no sale acotado en ninguna vista (C-007)
     caj = cajetin or {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
                       'direccion': ''}
     aj['sin_sitio'] = []                     # cotas que no caben en la planta sin pisar otras
@@ -172,6 +175,8 @@ def main(argv):
             print(f'¡Ojo! {c["vista"]}: es más grande que su lámina a 1/50.')
         else:
             print(f'¡Ojo! {c}: no cabe sin pisar otras y no se ha dibujado.')
+    for t in aj['sin_vista']:
+        print(f'¡Ojo! {t}: no sale acotada en ninguna sección ni alzado.')
     print(f'Láminas: {dxf}')
     if '--pdf' in argv:
         from imprimir import imprimir

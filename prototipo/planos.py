@@ -723,7 +723,7 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
                                    dxfattribs={'layer': c['cotas']})
             d.render()
     # Cada estancia cortada: suelo, techo (o falso techo), lo que se ve al fondo, nombre y cota de altura (junto a su
-    # borde izquierdo o, si ahí va la de una puerta, junto al derecho)
+    # borde izquierdo o, si ahí va la de una puerta, junto al derecho; si hay puertas en los dos, en el centro)
     for nom, est in pl.estancias.items():
         for t0, t1 in _intervalos(est, ls, o, u):
             h = alturas[nom]
@@ -733,9 +733,10 @@ def dibujar_seccion(msp, pl: Planta, conf, linea, base, mirando):
                 rect(t0, t1, h, techo, cap['lejos'], rellenar=False)
             _fondo(msp, pl, conf, nom, est, o, u, np.array(mirando, float), t0, t1, h, P)
             _texto(msp, conf, nom, P((t0 + t1) / 2, -0.35))
-            x, b = t0 + 0.15, t0 + 0.35
-            if any(a < t0 + 0.5 and t0 + 0.05 < z for a, z in cotas_puerta):
-                x, b = t1 - 0.15, t1 - 0.35
+            m = (t0 + t1) / 2
+            for x, b in ((t0 + 0.15, t0 + 0.35), (t1 - 0.15, t1 - 0.35), (m - 0.1, m + 0.1)):
+                if not any(a < max(x, b) + 0.05 and min(x, b) - 0.05 < z for a, z in cotas_puerta):
+                    break                        # el primer sitio libre: su borde izquierdo, el derecho o el centro
             d = msp.add_linear_dim(base=P(b, 0), p1=P(x, 0), p2=P(x, h), angle=90,
                                    text=_texto_altura(pl, nom), dimstyle=conf['estilo_cota'],
                                    dxfattribs={'layer': c['cotas']})
@@ -824,7 +825,8 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
     d = msp.add_linear_dim(base=P(0, -0.85), p1=P(0, 0), p2=P(L, 0), angle=0, text=_texto_cota(pl, a, b),
                            dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
     d.render()
-    zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if 0 < z < h]})
+    # Las alturas de los huecos, también la que pasa del techo (el dintel es del escaneo y la altura, del láser)
+    zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if z > 0.005 and abs(z - h) > 0.005]})
     if len(zs) > 2:                            # los tramos de los huecos, del escaneo
         for z0, z1 in zip(zs, zs[1:]):
             d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90, text=_texto_escaneo(pl),
@@ -949,9 +951,10 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
     d = (cx - centro_viv[0], cy - centro_viv[1])
     pl = crear_planta(d) if crear_planta else Planta(viv, d)
     secciones = [{**s, 'linea': [(x + d[0], y + d[1]) for x, y in s['linea']]} for s in secciones]
-    if len(secciones) == 1 and 'letra' not in secciones[0]:
-        secciones[0]['letra'] = 'A'
-    alzados = [{**a, 'pared': a['pared'] if isinstance(a['pared'][0], str)          # coordenadas: se desplazan
+    for i, s in enumerate(secciones):                 # las que llegan sin letra ni título (`levantamiento.planos`)
+        letra = s.setdefault('letra', 'ABCDEFGH'[i])
+        s.setdefault('titulo', f"Sección {letra}-{letra}'")
+    alzados = [{'titulo': 'Alzado interior', **a, 'pared': a['pared'] if isinstance(a['pared'][0], str)          # coordenadas: se desplazan
                 else [(q[0] + d[0], q[1] + d[1]) for q in a['pared']]} for a in alzados]
     omitidas = dibujar_planta(msp, pl, conf, seccion=secciones)
     if avisos is not None:

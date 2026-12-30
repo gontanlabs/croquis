@@ -145,12 +145,13 @@ def planos(datos: Path, ident: str):
     import imprimir
     import planos as _planos
     from fase1 import ajustar
-    from vistas import elegir
+    from vistas import elegir, sin_vista
     c = _carpeta(datos, ident)
     estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
     r = roomplan.leer(c / 'room.json')
     aj = ajustar(r, estado.get('respuestas', {}))          # las medidas del láser, al modelo (fase 1)
-    seccion, alzado = elegir(roomplan.importar(r, ajuste=aj))
+    pl = roomplan.importar(r, ajuste=aj)
+    seccion, alzado = elegir(pl)
     caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
            'direccion': estado['nombre']}
     conf = estudio.leer_config()
@@ -169,4 +170,5 @@ def planos(datos: Path, ident: str):
         estado.setdefault('sospechosas', []).extend(otra_vez)
         (c / 'estado.json').write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding='utf-8')
     return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs], 'sospechosas': aj['sospechosas'],
+            'sin_vista': sin_vista(pl, seccion, alzado),
             'vista': vista(datos, ident)}
