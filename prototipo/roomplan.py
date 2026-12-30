@@ -156,12 +156,19 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None)
     if ajuste and ajuste.get('puntos'):
         # Con el ajuste, cada estancia conserva el nombre que tenía en el escaneo (el que preguntó el iPad), aunque
         # al moverse las paredes cambie el orden por área o un umbral (ARMARIO, PASILLO)
-        nuevo = {}
+        nuevo, sueltas = {}, []
         for n, cara in estancias.items():
             viejo = next((v for v, q in ajuste['puntos'].items() if cara.contains(Point(q))), None)
-            nuevo[viejo if viejo and viejo not in nuevo else n] = cara
-        if len(nuevo) == len(estancias):
-            estancias = nuevo
+            if viejo and viejo not in nuevo:
+                nuevo[viejo] = cara
+            else:
+                sueltas.append((n, cara))
+        for n, cara in sueltas:                # una cara sin punto (nueva tras el ajuste) no se queda un nombre viejo
+            k = n
+            while k in nuevo or k in ajuste['puntos']:
+                k += "'"
+            nuevo[k] = cara
+        estancias = nuevo
     # Alturas por estancia: la mediana de las paredes que la tocan
     alturas = {}
     for n, cara in estancias.items():
@@ -186,11 +193,12 @@ def luz(est, eje):
     linea = (LineString([(x0 - 1, (y0 + y1) / 2), (x1 + 1, (y0 + y1) / 2)]) if eje == 0
              else LineString([((x0 + x1) / 2, y0 - 1), ((x0 + x1) / 2, y1 + 1)]))
     corte = est.intersection(linea)
-    tramos = [g for g in getattr(corte, 'geoms', [corte]) if g.geom_type == 'LineString' and not g.is_empty]
+    tramos = [g for g in getattr(corte, 'geoms', [corte]) if g.geom_type == 'LineString' and not g.is_empty
+              and est.exterior.distance(g.interpolate(0.5, normalized=True)) > 1e-6]   # no los que van por el borde
     if not tramos:
         return None
     t = max(tramos, key=lambda g: g.length)
-    a, b = sorted(c[eje] for c in t.coords)
+    a, b = sorted((t.coords[0][eje], t.coords[-1][eje]))
     return a, b, t.coords[0][1 - eje]
 
 

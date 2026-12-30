@@ -135,6 +135,11 @@ $('#b-planos').onclick = async () => {
   try {
     const r = await api('/api/planos-ipad', { id: V.id }, 'Sacando los planos (un minuto)…');
     $('#pdfs').innerHTML = r.pdfs.map((u) => `<a href="${u}" target="_blank">${decodeURIComponent(u.split('/').pop())}</a>`).join('');
+    const otra = (r.sospechosas || []).filter((s) => !s.sin_cara).map((s) => s.id.replace(/^luz-[xy]:/, ''));
+    if (otra.length) {
+      $('#pdfs').innerHTML += `<p>Estas medidas no cuadran y los planos las dan como aproximadas (≈). Vuelve a medirlas: ${otra.join(', ')}.</p>`;
+      V = r.vista; i = 0; pintar();
+    }
   } catch (e) { alert(e.message); }
 };
 window.addEventListener('resize', () => V && pintar());

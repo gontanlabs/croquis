@@ -134,5 +134,14 @@ def planos(datos: Path, ident: str):
     lam = conf['laminas']
     pdfs = imprimir.imprimir(dxf, [lam[k] for k in ('distribucion', 'cotas', 'alzado', 'seccion')])
     base = c.relative_to(datos.resolve()).as_posix()
-    # Las luces que no cuadran no han entrado en el ajuste: el iPad pide medirlas otra vez
-    return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs], 'sospechosas': aj['sospechosas']}
+    # Las luces que no cuadran no han entrado en el ajuste (sus cotas llevan «≈»): se quitan de las respuestas para
+    # que el iPad las vuelva a pedir, y se guardan aparte. Las que no acaban en paredes a escuadra no se repiten: medir
+    # otra vez no cambiaría nada
+    otra_vez = [s_ for s_ in aj['sospechosas'] if not s_.get('sin_cara')]
+    if otra_vez:
+        for s_ in otra_vez:
+            estado['respuestas'].pop(s_['id'], None)
+        estado.setdefault('sospechosas', []).extend(otra_vez)
+        (c / 'estado.json').write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding='utf-8')
+    return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs], 'sospechosas': aj['sospechosas'],
+            'vista': vista(datos, ident)}

@@ -170,6 +170,22 @@ def test_la_luz_de_una_estancia_en_l_va_de_pared_a_pared_por_dentro():
     ele = Polygon([(0, 0), (4, 0), (4, 1), (1, 1), (1, 3), (0, 3)])
     assert roomplan.luz(ele, 0) == pytest.approx((0.0, 1.0, 1.5))
     assert roomplan.luz(ele, 1) == pytest.approx((0.0, 1.0, 2.0))
+    # Con el entrante justo en la línea media, el tramo que va por el borde no cuenta
+    ele = Polygon([(0, 0), (4, 0), (4, 1.5), (1, 1.5), (1, 3), (0, 3)])
+    assert roomplan.luz(ele, 0) == pytest.approx((0.0, 1.0, 1.5))
+
+
+def test_la_cara_mas_cercana_y_la_altura_sin_medir_con_casi():
+    from planos import _texto_altura
+    pl0 = roomplan.importar(escaneo())
+    tab = next(p for p in pl0.paredes if p.eje == 0 and p.tipo == 'tabique')
+    g = roomplan._grosor(tab)
+    for s in (+1, -1):                         # a 4 mm de cada cara del tabique: la suya, no la primera que encuentre
+        c = pl0._cara(tab.a[0] + s * (g / 2 - 0.004), 0, (tab.a[1] + tab.b[1]) / 2)
+        assert dict(c)[('grosor', tab.indice)] == s / 2
+    res = respuestas(); del res['altura:SALÓN']
+    pl = fase1.planta(escaneo(), res)
+    assert _texto_altura(pl, 'SALÓN') == '≈<>' and _texto_altura(pl, 'BAÑO') == '<>'
 
 
 def test_las_estancias_conservan_el_nombre_del_escaneo():
@@ -261,3 +277,22 @@ def test_ipad_planos_usa_las_respuestas_guardadas(tmp_path, monkeypatch):
     for n, (lx, ly) in VERDAD.items():
         assert m[n][0] == pytest.approx(lx, abs=0.001), n
         assert m[n][1] == pytest.approx(ly, abs=0.001), n
+
+
+def test_ipad_vuelve_a_pedir_la_luz_que_no_cuadra(tmp_path, monkeypatch):
+    from plantilla_minima import crear
+    conf = crear(tmp_path / 'plantilla.dxf')
+    c = tmp_path / 'datos' / 'piso' / 'ipad' / '1'
+    c.mkdir(parents=True)
+    (c / 'room.json').write_text(json.dumps(escaneo()), encoding='utf-8')
+    res = respuestas(); res['luz-x:SALÓN'] = 5.40
+    (c / 'estado.json').write_text(json.dumps({'nombre': 'Piso inventado', 'respuestas': res}), encoding='utf-8')
+    import planos
+    monkeypatch.setattr(planos, 'laminas', lambda viv, salida, *a, **k: salida)
+    monkeypatch.setattr('estudio.leer_config', lambda *a: conf)
+    monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres: [])
+    r = ipad.planos(tmp_path / 'datos', 'piso/ipad/1')
+    assert [s['id'] for s in r['sospechosas']] == ['luz-x:SALÓN']
+    assert 'luz-x:SALÓN' in [t['id'] for t in r['vista']['tareas']]
+    estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
+    assert 'luz-x:SALÓN' not in estado['respuestas'] and estado['sospechosas'][0]['valor'] == 5.40
