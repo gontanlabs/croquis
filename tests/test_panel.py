@@ -1,0 +1,226 @@
+"""Panel web del estudio (spec `docs/specs/panel-web.md`): plantilla y plumillas, revisión de los nombres de
+`estudio.json` contra la plantilla, viviendas, planos y descargas. Con la plantilla mínima y el piso inventado de
+`test_fase1` (sin datos de nadie)."""
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+pytest.importorskip('shapely', reason='el panel necesita shapely (ver requirements-ci.txt)')
+ezdxf = pytest.importorskip('ezdxf')
+from ezdxf.addons import acadctb  # noqa: E402
+
+import estudio  # noqa: E402
+import panel  # noqa: E402
+from plantilla_minima import crear  # noqa: E402
+from test_fase1 import escaneo, respuestas  # noqa: E402
+
+
+@pytest.fixture
+def config(tmp_path, monkeypatch):
+    """Carpeta del estudio vacía, en una carpeta temporal (no la de `~/.croquis`)."""
+    ruta = tmp_path / 'estudio' / 'estudio.json'
+    monkeypatch.setattr(estudio, 'CONFIG', ruta)
+    return ruta
+
+
+def _plantilla(tmp_path, nombre='subida.dxf', renombrar=None):
+    """La plantilla mínima, con una lámina de nombre con tilde; `renombrar`: (capa, nombre nuevo)."""
+    ruta = tmp_path / nombre
+    conf = crear(ruta)
+    doc = ezdxf.readfile(ruta)
+    doc.layouts.rename(conf['laminas']['distribucion'], 'Estado actual - Distribución')
+    if renombrar:
+        doc.layers.get(renombrar[0]).rename(renombrar[1])
+    doc.saveas(ruta)
+    return ruta
+
+
+def _ctb(tmp_path, nombre='subida.ctb'):
+    ruta = tmp_path / nombre
+    acadctb.new_ctb().save(str(ruta))
+    return ruta
+
+
+def _escaneo(datos, ident='piso/ipad/20261230-101500', resp=None):
+    c = datos / ident
+    c.mkdir(parents=True)
+    (c / 'room.json').write_text(json.dumps(escaneo()), encoding='utf-8')
+    (c / 'estado.json').write_text(json.dumps({'nombre': 'Piso inventado', 'id': ident,
+                                               'respuestas': respuestas() if resp is None else resp}),
+                                   encoding='utf-8')
+    return ident
+
+
+def test_sin_estudio_parte_del_ejemplo(config):
+    e = panel.estado(config)
+    assert not e['configurado'] and e['plantilla'] is None and not e['listo']
+    assert {c['campo']: c['valor'] for c in e['campos']}['capas.muro'] == 'Muros'
+
+
+def test_subir_plantilla_y_plumillas_y_corregir_la_lamina(tmp_path, config):
+    e = panel.subir_plantilla(_plantilla(tmp_path), config)
+    assert e['plantilla'] == 'plantilla.dxf' and (config.parent / 'plantilla.dxf').is_file()
+    assert not (tmp_path / 'subida.dxf').exists()                 # la subida temporal se quita
+    # Solo falta la lámina renombrada, y el desplegable ofrece el nombre con tilde
+    assert [f['campo'] for f in e['faltas']] == ['laminas.distribucion']
+    assert 'no está en la plantilla' in e['faltas'][0]['texto']
+    campo = next(c for c in e['campos'] if c['campo'] == 'laminas.distribucion')
+    assert 'Estado actual - Distribución' in campo['opciones']
+    e = panel.guardar({'laminas.distribucion': 'Estado actual - Distribución', 'separacion_cota': '0,4'}, config)
+    assert e['faltas'] == [] and e['listo'] is True                 # sin plumillas también: se imprime sin ellas
+    conf = json.loads(config.read_text(encoding='utf-8'))
+    assert conf['separacion_cota'] == 0.4 and conf['plantilla'] == str(config.parent / 'plantilla.dxf')
+    e = panel.subir_plumillas(_ctb(tmp_path), config)
+    assert e['plumillas'] == 'plumillas.ctb'
+    assert estudio.leer_config(config)['plumillas'] == str(config.parent / 'plumillas.ctb')
+
+
+def test_listo_cuando_los_nombres_cuadran(tmp_path, config):
+    ruta = tmp_path / 'tal-cual.dxf'
+    crear(ruta)
+    assert panel.subir_plantilla(ruta, config)['listo'] is True
+
+
+def test_capa_renombrada_sale_con_su_nombre(tmp_path, config):
+    e = panel.subir_plantilla(_plantilla(tmp_path, renombrar=('Muros', 'MUROS EXISTENTES')), config)
+    textos = [f['texto'] for f in e['faltas']]
+    assert 'La capa «Muros» no está en la plantilla' in textos
+
+
+def test_atributo_del_cajetin_que_no_esta(tmp_path, config):
+    panel.subir_plantilla(_plantilla(tmp_path), config)
+    e = panel.guardar({'cajetin.campos.fecha': 'FECHA_OBRA'}, config)
+    assert 'El atributo «FECHA_OBRA» no está en el bloque «Cajetin_A3»' in [f['texto'] for f in e['faltas']]
+
+
+@pytest.mark.parametrize('contenido, palabra', [(b'AC1032\x00\x00basura', 'DWG'), (b'esto no es un dxf', 'DXF')])
+def test_plantilla_rota_no_pisa_la_anterior(tmp_path, config, contenido, palabra):
+    panel.subir_plantilla(_plantilla(tmp_path), config)
+    antes = (config.parent / 'plantilla.dxf').read_bytes(), config.read_text(encoding='utf-8')
+    rota = tmp_path / 'rota.dxf'
+    rota.write_bytes(contenido)
+    with pytest.raises(panel.ErrorPanel, match=palabra):
+        panel.subir_plantilla(rota, config)
+    assert ((config.parent / 'plantilla.dxf').read_bytes(), config.read_text(encoding='utf-8')) == antes
+
+
+def test_plumillas_rotas_no_pisan_las_anteriores(tmp_path, config):
+    panel.subir_plumillas(_ctb(tmp_path), config)
+    antes = (config.parent / 'plumillas.ctb').read_bytes()
+    rota = tmp_path / 'rota.ctb'
+    rota.write_bytes(b'PIAFILEVERSION_2.0,CTBVER1,compress\r\npmzlibcodec' + b'\0' * 40)
+    with pytest.raises(panel.ErrorPanel, match='plumillas'):
+        panel.subir_plumillas(rota, config)
+    assert (config.parent / 'plumillas.ctb').read_bytes() == antes
+
+
+def test_a_la_vez_no_falla(tmp_path, config):
+    """Dos pestañas: subidas, guardados y lecturas a la vez (en Windows, sustituir un fichero abierto fallaba)."""
+    from concurrent.futures import ThreadPoolExecutor
+    panel.subir_plantilla(_plantilla(tmp_path), config)
+    ctbs = [_ctb(tmp_path, f'c{i}.ctb') for i in range(8)]
+    trabajos = ([lambda f=f: panel.subir_plumillas(f, config) for f in ctbs]
+                + [lambda i=i: panel.guardar({'altura_texto': 0.1 + i / 100}, config) for i in range(8)]
+                + [lambda: panel.estado(config) for _ in range(16)])
+    with ThreadPoolExecutor(8) as ex:
+        for r in [ex.submit(t) for t in trabajos]:
+            r.result()
+    conf = json.loads(config.read_text(encoding='utf-8'))
+    assert conf['plumillas'].endswith('plumillas.ctb') and 0.1 <= conf['altura_texto'] < 0.18
+
+
+def test_guardar_rechaza_lo_que_no_es_del_estudio(config):
+    with pytest.raises(panel.ErrorPanel):
+        panel.guardar({'plantilla': 'C:/otra.dxf'}, config)
+    with pytest.raises(panel.ErrorPanel, match='no es un número'):
+        panel.guardar({'altura_texto': 'alta'}, config)
+
+
+def test_sacar_planos_sin_estudio_dice_que_falta(tmp_path, config):
+    datos = tmp_path / 'datos'
+    ident = _escaneo(datos)
+    with pytest.raises(panel.ErrorPanel, match='Falta la plantilla'):
+        panel.sacar_planos(datos, ident, config)
+
+
+def test_viviendas_planos_y_descargas(tmp_path, config):
+    ruta = tmp_path / 'tal-cual.dxf'
+    crear(ruta)
+    panel.subir_plantilla(ruta, config)
+    panel.subir_plumillas(_ctb(tmp_path), config)
+    datos = tmp_path / 'datos'
+    ident = _escaneo(datos)
+    otro = _escaneo(datos, 'piso/ipad/20261229-090000', resp={})     # otro, sin medir, tocado después
+    lista = panel.viviendas(datos)
+    assert [v['id'] for v in lista] == [otro, ident]                  # primero, el último que se ha tocado
+    fila = next(v for v in lista if v['id'] == ident)
+    assert fila['nombre'] == 'Piso inventado' and fila['fecha'] == '30/12/2026 10:15'
+    assert 0 < fila['hechas'] <= fila['total'] and fila['dxf'] is None and fila['pdfs'] == []
+    sin_medir = next(v for v in lista if v['id'] != ident)
+    assert sin_medir['hechas'] == 0
+
+    r = panel.sacar_planos(datos, ident, config)
+    v = r['vivienda']
+    assert v['dxf'] == f'/planos/{ident}/estado-actual.dxf' and len(v['pdfs']) >= 4
+    assert next(x for x in panel.viviendas(datos) if x['id'] == ident)['fecha_planos']
+    nombre, cuerpo = panel.zip_vivienda(datos, ident)
+    assert nombre == 'piso-inventado-20261230-101500.zip' and cuerpo[:2] == b'PK'
+
+
+@pytest.fixture
+def servidor(tmp_path, config, monkeypatch):
+    import servidor as srv
+    datos = tmp_path / 'datos'
+    datos.mkdir()
+    monkeypatch.setattr(srv, 'DATOS', datos)
+    s = ThreadingHTTPServer(('127.0.0.1', 0), srv.Manejador)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{s.server_address[1]}', datos
+    s.shutdown()
+
+
+def _pedir(url, cuerpo=None, json_=None):
+    datos = json.dumps(json_).encode() if json_ is not None else cuerpo
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=datos, method='POST' if datos is not None else 'GET')) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def test_api_del_panel(tmp_path, servidor):
+    base, datos = servidor
+    ruta = tmp_path / 'tal-cual.dxf'
+    crear(ruta)
+    codigo, _, cuerpo = _pedir(base + '/api/estudio/plantilla', ruta.read_bytes())
+    assert codigo == 200 and json.loads(cuerpo)['listo'] is True
+    codigo, _, cuerpo = _pedir(base + '/api/estudio/plumillas', b'nada')
+    assert codigo == 400 and 'plumillas' in json.loads(cuerpo)['error']
+    codigo, _, cuerpo = _pedir(base + '/api/estudio', json_={'altura_texto': 'x'})
+    assert codigo == 400
+
+    ident = _escaneo(datos)
+    codigo, _, cuerpo = _pedir(base + '/api/viviendas')
+    assert codigo == 200 and json.loads(cuerpo)[0]['id'] == ident
+    codigo, _, cuerpo = _pedir(base + '/api/sacar-planos', json_={'id': ident})
+    assert codigo == 200, cuerpo
+    v = json.loads(cuerpo)['vivienda']
+    codigo, cab, cuerpo = _pedir(base + v['dxf'])
+    assert codigo == 200 and 'attachment' in cab['Content-Disposition'] and b'SECTION' in cuerpo[:200]
+    codigo, cab, cuerpo = _pedir(base + v['pdfs'][0]['url'])
+    assert codigo == 200 and cuerpo[:4] == b'%PDF'
+    codigo, cab, cuerpo = _pedir(base + '/api/zip?id=' + ident)
+    assert codigo == 200 and cuerpo[:2] == b'PK' and '.zip' in cab['Content-Disposition']
+
+
+@pytest.mark.parametrize('ruta', ['/planos/../estudio/estudio.json', '/planos/piso/..%2F..%2Festudio%2Fplantilla.dxf',
+                                  '/planos/piso', '/api/vivienda?id=../estudio', '/api/zip?id=..'])
+def test_api_no_sale_de_levantamientos(tmp_path, servidor, ruta):
+    base, datos = servidor
+    crear(tmp_path / 'estudio' / 'plantilla.dxf')               # algo que robar fuera de levantamientos
+    codigo, _, _ = _pedir(base + ruta)
+    assert codigo == 404

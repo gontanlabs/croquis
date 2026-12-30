@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croquis · Panel del estudio</title>
+<style>
+  :root { --f:#1b1d21; --p:#26292f; --t:#eceae4; --s:#9a9ca3; --a:#e4572e; --ok:#5bb98c; --mal:#e06c6c; --b:#3a3e46; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--f); color: var(--t); font: 15px/1.45 system-ui, -apple-system, sans-serif; }
+  header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--b); }
+  header h1 { font-size: 19px; margin: 0; font-weight: 650; }
+  nav { display: flex; gap: 4px; }
+  nav button { padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--s); font: inherit; cursor: pointer; }
+  nav button[aria-current=page] { background: var(--p); color: var(--t); }
+  #aviso-estudio { margin-left: auto; font-size: 13px; color: var(--s); }
+  #aviso-estudio.mal { color: var(--mal); }
+  main { padding: 24px; max-width: 1280px; margin: 0 auto; }
+  h2 { font-size: 17px; margin: 0 0 12px; } h3 { font-size: 15px; margin: 22px 0 8px; color: var(--s); font-weight: 600; }
+  .s { color: var(--s); font-size: 13px; }
+  .caja { background: var(--p); border: 1px solid var(--b); border-radius: 12px; padding: 18px; }
+  button.a, button.b, a.boton { display: inline-block; padding: 10px 16px; border: 0; border-radius: 9px; background: var(--a); color: #fff;
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  button.b, a.boton.b { background: var(--b); color: var(--t); font-weight: 500; }
+  button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--b); vertical-align: middle; }
+  th { color: var(--s); font-weight: 500; font-size: 13px; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: var(--p); }
+  .barra { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: var(--b); vertical-align: middle; margin-right: 8px; }
+  .barra i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+  .ok { color: var(--ok); } .mal { color: var(--mal); }
+  #detalle { display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+  @media (max-width: 900px) { #detalle { grid-template-columns: 1fr; } }
+  #plano { width: 100%; height: 560px; background: #f6f5f1; border-radius: 12px; }
+  .descargas a { display: block; margin: 6px 0; padding: 9px 12px; border-radius: 8px; background: var(--f); color: var(--t); text-decoration: none; }
+  .descargas a:hover { background: var(--b); }
+  .ficheros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .ficheros { grid-template-columns: 1fr; } }
+  .ficheros .caja p { margin: 6px 0 12px; }
+  .campos { display: grid; grid-template-columns: 240px 1fr; gap: 8px 16px; align-items: center; }
+  .campos label { color: var(--s); }
+  select, input[type=text] { width: 100%; padding: 8px 10px; font: inherit; color: var(--t); background: var(--f); border: 1px solid var(--b); border-radius: 8px; }
+  select.mal, input.mal { border-color: var(--mal); }
+  .falta { grid-column: 2; color: var(--mal); font-size: 13px; margin-top: -4px; }
+  #ocupado { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); font-size: 18px; }
+  #error { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 720px; padding: 14px 18px; border-radius: 10px;
+    background: #4a2323; border: 1px solid var(--mal); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Croquis</h1>
+  <nav>
+    <button id="n-viviendas" aria-current="page">Viviendas</button>
+    <button id="n-estudio">Estudio</button>
+  </nav>
+  <span id="aviso-estudio"></span>
+</header>
+<main>
+  <section id="viviendas">
+    <h2>Viviendas escaneadas</h2>
+    <p class="s">Las que se han subido desde el iPad. Abre una para ver su planta, sacar los planos y descargarlos.</p>
+    <table>
+      <thead><tr><th>Vivienda</th><th>Escaneo</th><th>Medidas</th><th>Planos</th></tr></thead>
+      <tbody id="lista"></tbody>
+    </table>
+    <p class="s" id="lista-vacia" hidden>Aún no hay escaneos. Se suben desde el iPad, en la página del escaneo.</p>
+  </section>
+
+  <section id="vivienda" hidden>
+    <p><button class="b" id="b-volver">← Viviendas</button></p>
+    <div id="detalle">
+      <svg id="plano"></svg>
+      <div>
+        <h2 id="v-nombre"></h2>
+        <div class="s" id="v-fecha"></div>
+        <h3>Medidas</h3>
+        <div id="v-medidas"></div>
+        <div id="v-sospechosas"></div>
+        <h3>Planos</h3>
+        <p class="s" id="v-planos-fecha"></p>
+        <button class="a" id="b-planos">Sacar los planos</button>
+        <div class="descargas" id="v-descargas"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="estudio" hidden>
+    <h2>Estudio</h2>
+    <p class="s">La plantilla y las plumillas con las que salen los planos. Los nombres de abajo tienen que existir en la plantilla.</p>
+    <div class="ficheros">
+      <div class="caja">
+        <strong>Plantilla (DXF)</strong>
+        <p class="s" id="e-plantilla"></p>
+        <p class="s">Si la tienes en DWG, ábrela en AutoCAD y guárdala como DXF (Guardar como › Tipo: DXF).</p>
+        <input type="file" id="f-plantilla" accept=".dxf" hidden>
+        <button class="a" id="b-plantilla">Subir la plantilla</button>
+      </div>
+      <div class="caja">
+        <strong>Plumillas (.ctb)</strong>
+        <p class="s" id="e-plumillas"></p>
+        <p class="s">La tabla de estilos de trazado con la que imprime el estudio: grosor y color de cada línea.</p>
+        <input type="file" id="f-plumillas" accept=".ctb" hidden>
+        <button class="a" id="b-plumillas">Subir las plumillas</button>
+      </div>
+    </div>
+    <div id="e-revision"></div>
+    <h3>Nombres de la plantilla</h3>
+    <div class="campos" id="e-campos"></div>
+    <h3>Medidas del dibujo</h3>
+    <div class="campos" id="e-numeros"></div>
+    <p><button class="a" id="b-guardar">Guardar</button> <span class="s" id="e-guardado"></span></p>
+  </section>
+</main>
+<div id="ocupado" hidden><div id="ocupado-t">Un momento…</div></div>
+<div id="error" hidden></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let E = null; let V = null;
+
+function fallo(texto) {
+  $('#error').textContent = texto; $('#error').hidden = false;
+  clearTimeout(fallo.t); fallo.t = setTimeout(() => { $('#error').hidden = true; }, 9000);
+}
+async function api(ruta, opciones, texto) {
+  if (texto) { $('#ocupado-t').textContent = texto; $('#ocupado').hidden = false; }
+  try {
+    const r = await fetch(ruta, opciones);
+    const j = await r.json();
+    if (j && j.error) throw new Error(j.error);
+    return j;
+  } finally { $('#ocupado').hidden = true; }
+}
+const post = (ruta, cuerpo, texto) => api(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }, texto);
+
+// ---------- navegación
+function ir(donde) {
+  for (const s of ['viviendas', 'vivienda', 'estudio']) $('#' + s).hidden = s !== donde;
+  $('#n-viviendas').toggleAttribute('aria-current', donde !== 'estudio');
+  $('#n-estudio').toggleAttribute('aria-current', donde === 'estudio');
+  if (donde === 'viviendas') cargarLista();
+  if (donde === 'estudio') cargarEstudio();
+}
+$('#n-viviendas').onclick = () => { history.replaceState(null, '', '#'); ir('viviendas'); };
+$('#n-estudio').onclick = () => { history.replaceState(null, '', '#estudio'); ir('estudio'); };
+$('#b-volver').onclick = () => $('#n-viviendas').click();
+
+// ---------- estado del estudio, en la cabecera
+function avisoEstudio(e) {
+  E = e; const a = $('#aviso-estudio');
+  if (!e.plantilla) { a.textContent = 'Falta la plantilla del estudio'; a.className = 'mal'; }
+  else if (e.error || e.faltas.length) { a.textContent = `La plantilla no cuadra: ${e.faltas.length || 1} nombre(s) por corregir`; a.className = 'mal'; }
+  else { a.textContent = `Plantilla ${e.plantilla}` + (e.plumillas ? ` · plumillas ${e.plumillas}` : ' · sin plumillas'); a.className = ''; }
+}
+
+// ---------- viviendas
+async function cargarLista() {
+  try {
+    const [lista, e] = await Promise.all([api('/api/viviendas'), api('/api/estudio')]);
+    avisoEstudio(e);
+    $('#lista-vacia').hidden = lista.length > 0;
+    $('#lista').innerHTML = lista.map((v) => `<tr data-id="${esc(v.id)}">
+      <td><strong>${esc(v.nombre)}</strong>${v.error ? `<div class="s mal">No se puede leer: ${esc(v.error)}</div>` : ''}</td>
+      <td class="s">${esc(v.fecha)}</td>
+      <td>${v.total ? `<span class="barra"><i style="width:${v.hechas / v.total * 100}%"></i></span>${v.hechas} de ${v.total}` : ''}</td>
+      <td>${v.dxf ? `<span class="ok">Sí</span> <span class="s">${esc(v.fecha_planos)}</span>` : '<span class="s">Aún no</span>'}</td></tr>`).join('');
+    for (const tr of $('#lista').querySelectorAll('tr')) tr.onclick = () => abrir(tr.dataset.id);
+  } catch (err) { fallo(err.message); }
+}
+async function abrir(id) {
+  try {
+    V = await api('/api/vivienda?id=' + encodeURIComponent(id));
+    history.replaceState(null, '', '#v=' + encodeURIComponent(id));
+    ir('vivienda'); pintarVivienda();
+  } catch (err) { fallo(err.message); }
+}
+function pintarVivienda() {
+  $('#v-nombre').textContent = V.nombre;
+  $('#v-fecha').textContent = 'Escaneo del ' + V.fecha;
+  const falta = V.total - V.hechas;
+  $('#v-medidas').innerHTML = `<span class="barra"><i style="width:${V.total ? V.hechas / V.total * 100 : 0}%"></i></span>${V.hechas} de ${V.total} hechas`
+    + (falta ? `<p class="s">Faltan ${falta}: se toman en el iPad. Sin ellas, sus cotas salen como aproximadas (≈).</p>` : '');
+  const sosp = (V.sospechosas || []).filter((s) => !s.sin_cara);
+  $('#v-sospechosas').innerHTML = sosp.length
+    ? `<p class="mal">No cuadran y salen como aproximadas (≈); hay que volver a medirlas: ${sosp.map((s) => esc(s.id.replace(/^luz-[xy]:/, ''))).join(', ')}.</p>` : '';
+  $('#v-planos-fecha').textContent = V.dxf ? 'Sacados el ' + V.fecha_planos : 'Aún no se han sacado.';
+  $('#b-planos').textContent = V.dxf ? 'Sacarlos otra vez' : 'Sacar los planos';
+  const id = encodeURIComponent(V.id);
+  $('#v-descargas').innerHTML = V.dxf ? `<a href="${esc(V.dxf)}">Plano en DXF (estado-actual.dxf)</a>`
+    + V.pdfs.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.nombre)}</a>`).join('')
+    + `<a href="/api/zip?id=${id}">Todo en un zip</a>` : '';
+  dibujar();
+}
+function dibujar() {
+  const svg = $('#plano'); const W = svg.clientWidth; const H = svg.clientHeight;
+  const todos = Object.values(V.estancias).flat();
+  if (!todos.length) { svg.innerHTML = ''; return; }
+  const xs = todos.map((p) => p[0]); const ys = todos.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 0.6; const x1 = Math.max(...xs) + 0.6; const y0 = Math.min(...ys) - 0.6; const y1 = Math.max(...ys) + 0.6;
+  const e = Math.min(W / (x1 - x0), H / (y1 - y0));
+  const ox = (W - e * (x1 - x0)) / 2; const oy = (H - e * (y1 - y0)) / 2;
+  const X = (p) => ox + (p[0] - x0) * e; const Y = (p) => oy + (y1 - p[1]) * e;
+  const P = (p) => `${X(p)},${Y(p)}`;
+  const linea = (a, b, color) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${color}" stroke-width="4"/>`;
+  let h = '';
+  for (const [n, pol] of Object.entries(V.estancias)) {
+    h += `<polygon points="${pol.map(P).join(' ')}" fill="#fff"/>`;
+    const c = [pol.reduce((s, p) => s + p[0], 0) / pol.length, pol.reduce((s, p) => s + p[1], 0) / pol.length];
+    h += `<text x="${X(c)}" y="${Y(c)}" font-size="12" text-anchor="middle" fill="#555">${esc(n)}</text>`;
+  }
+  for (const pol of V.macizo) h += `<polygon points="${pol.map(P).join(' ')}" fill="#9a9a9a" stroke="#333" stroke-width="1"/>`;
+  for (const p of V.puertas) h += linea(p[0], p[1], '#2e9e6a');
+  for (const v of V.ventanas) h += linea(v[0], v[1], '#3b82f6');
+  svg.innerHTML = h;
+}
+$('#b-planos').onclick = async () => {
+  if (E && (!E.plantilla || E.faltas.length || E.error)) { fallo('Antes, la plantilla del estudio: ábrela en «Estudio» y corrige lo que sale en rojo.'); return; }
+  $('#b-planos').disabled = true;
+  try {
+    const r = await post('/api/sacar-planos', { id: V.id }, 'Sacando los planos (unos segundos)…');
+    V = r.vivienda; pintarVivienda();
+  } catch (err) { fallo(err.message); } finally { $('#b-planos').disabled = false; }
+};
+window.addEventListener('resize', () => { if (V && !$('#vivienda').hidden) dibujar(); });
+
+// ---------- estudio
+async function cargarEstudio() {
+  try { pintarEstudio(await api('/api/estudio')); } catch (err) { fallo(err.message); }
+}
+function pintarEstudio(e) {
+  avisoEstudio(e);
+  $('#e-plantilla').innerHTML = e.plantilla ? `<span class="ok">Subida:</span> ${esc(e.plantilla)}` : '<span class="mal">Sin subir</span>';
+  $('#e-plumillas').innerHTML = e.plumillas ? `<span class="ok">Subidas:</span> ${esc(e.plumillas)}`
+    : '<span class="s">Sin subir: los planos salen con los grosores de la plantilla, sin los del estudio.</span>';
+  $('#e-revision').innerHTML = e.error ? `<p class="mal">${esc(e.error)}</p>`
+    : !e.plantilla ? '<p class="s">Sube la plantilla para comprobar los nombres.</p>'
+    : e.faltas.length ? `<p class="mal">${e.faltas.length} nombre(s) no están en la plantilla: elige el que toca en cada desplegable rojo.</p>`
+    : '<p class="ok">Todos los nombres están en la plantilla. Ya se pueden sacar planos.</p>';
+  const faltas = Object.fromEntries(e.faltas.map((f) => [f.campo, f.texto]));
+  $('#e-campos').innerHTML = e.campos.map((c) => {
+    const opciones = c.opciones.includes(c.valor) || !c.valor ? c.opciones : [c.valor, ...c.opciones];
+    const control = c.opciones.length
+      ? `<select data-campo="${esc(c.campo)}" class="${faltas[c.campo] ? 'mal' : ''}">${c.valor ? '' : '<option value="">(elige)</option>'}${opciones.map((o) => `<option${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : `<input type="text" data-campo="${esc(c.campo)}" value="${esc(c.valor)}" class="${faltas[c.campo] ? 'mal' : ''}">`;
+    return `<label>${esc(c.que)}</label>${control}${faltas[c.campo] ? `<div class="falta">${esc(faltas[c.campo])}</div>` : ''}`;
+  }).join('');
+  $('#e-numeros').innerHTML = e.numeros.map((n) => `<label>${esc(n.que)}</label><input type="text" inputmode="decimal" data-campo="${esc(n.campo)}" value="${esc(String(n.valor ?? '').replace('.', ','))}">`).join('');
+  $('#e-guardado').textContent = '';
+}
+function subir(boton, entrada, ruta, texto) {
+  $(boton).onclick = () => $(entrada).click();
+  $(entrada).onchange = async () => {
+    const f = $(entrada).files[0]; if (!f) return;
+    try { pintarEstudio(await api(ruta, { method: 'POST', body: f }, texto)); } catch (err) { fallo(err.message); }
+    $(entrada).value = '';
+  };
+}
+subir('#b-plantilla', '#f-plantilla', '/api/estudio/plantilla', 'Subiendo y leyendo la plantilla…');
+subir('#b-plumillas', '#f-plumillas', '/api/estudio/plumillas', 'Subiendo las plumillas…');
+$('#b-guardar').onclick = async () => {
+  const cambios = {};
+  for (const el of document.querySelectorAll('#e-campos [data-campo], #e-numeros [data-campo]')) cambios[el.dataset.campo] = el.value;
+  try { pintarEstudio(await post('/api/estudio', cambios, 'Guardando…')); $('#e-guardado').textContent = 'Guardado.'; } catch (err) { fallo(err.message); }
+};
+
+// ---------- arranque: #estudio o #v=<id>
+const h = location.hash;
+if (h === '#estudio') ir('estudio');
+else if (h.startsWith('#v=')) { ir('viviendas'); abrir(decodeURIComponent(h.slice(3))); }
+else ir('viviendas');
+</script>
+</body>
+</html>

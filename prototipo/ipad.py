@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import shutil
 import unicodedata
@@ -140,7 +141,8 @@ def responder(datos: Path, pedido):
     return vista(datos, pedido['id'])
 
 
-def planos(datos: Path, ident: str):
+def planos(datos: Path, ident: str, conf: dict | None = None):
+    """Planos de un escaneo. `conf`: la configuración del estudio (si no, `~/.croquis/estudio.json`)."""
     import estudio
     import imprimir
     import planos as _planos
@@ -154,11 +156,12 @@ def planos(datos: Path, ident: str):
     seccion, alzado = elegir(pl)
     caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
            'direccion': estado['nombre']}
-    conf = estudio.leer_config()
+    conf = conf or estudio.leer_config()
     hojas = []
     dxf = _planos.laminas(None, c / 'estado-actual.dxf', caj, seccion, alzado, conf=conf,
                           crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj), hojas=hojas)
-    pdfs = imprimir.imprimir(dxf, hojas)
+    ctb = os.path.expanduser(conf.get('plumillas') or '')
+    pdfs = imprimir.imprimir(dxf, hojas, **({'plumillas': ctb} if ctb and Path(ctb).is_file() else {}))
     base = c.relative_to(datos.resolve()).as_posix()
     # Las luces que no cuadran no han entrado en el ajuste (sus cotas llevan «≈»): se quitan de las respuestas para
     # que el iPad las vuelva a pedir, y se guardan aparte. Las que no acaban en paredes a escuadra no se repiten: medir

@@ -1,5 +1,7 @@
 """Servidor local de la app de Croquis (solo en este PC: 127.0.0.1; con --red, también en el wifi de casa).
 
+El panel del estudio (plantilla, plumillas, viviendas y planos), en http://localhost:8765/panel.
+
 El móvil llega por el cable USB con `adb reverse tcp:8765 tcp:8765` y abre http://localhost:8765 (la cámara en
 realidad aumentada exige una dirección segura, y localhost lo es). Cada respuesta se guarda en
 `../levantamientos/<nombre>/datos.json`, para que no se pierda nada.
@@ -9,15 +11,17 @@ realidad aumentada exige una dirección segura, y localhost lo es). Cada respues
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import traceback
 import unicodedata
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import levantamiento as lev
+import panel
 
 AQUI = Path(__file__).parent
 APP = AQUI / 'app'
@@ -77,6 +81,30 @@ class Manejador(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
+    def _fichero(self, cuerpo: bytes, tipo: str, descarga: str | None = None):
+        self.send_response(200)
+        self.send_header('Content-Type', tipo)
+        self.send_header('Content-Length', str(len(cuerpo)))
+        if descarga:                                       # se descarga con su nombre (el PDF se abre en el navegador)
+            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(descarga))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def _subida(self, destino: Path) -> Path | None:
+        """El cuerpo de la petición, a disco a trozos; None si pasa del tope del panel (y no se lee)."""
+        resto = int(self.headers.get('Content-Length', 0))
+        grande = resto > panel.TOPE
+        if not grande:
+            destino.parent.mkdir(parents=True, exist_ok=True)
+        with (open(os.devnull, 'wb') if grande else destino.open('wb')) as f:   # lo grande se lee y se tira
+            while resto > 0:
+                trozo = self.rfile.read(min(resto, 8 << 20))
+                if not trozo:
+                    break
+                f.write(trozo)
+                resto -= len(trozo)
+        return None if grande else destino
+
     def _escaneo(self, url):
         return _escaneo_a_disco(self, url)
 
@@ -105,17 +133,29 @@ class Manejador(SimpleHTTPRequestHandler):
         if url.path == '/api/levantamientos':
             return self._json(sorted(p.parent.name for p in DATOS.glob('*/datos.json')))
         if url.path.startswith('/planos/'):
-            _, _, nombre, fichero = unquote(url.path).split('/', 3)
-            f = DATOS / nombre / fichero                  # fichero puede llevar subcarpetas (escaneos del iPad)
-            if f.suffix == '.pdf' and f.exists() and DATOS in f.resolve().parents:
-                cuerpo = f.read_bytes()
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/pdf')
-                self.send_header('Content-Length', str(len(cuerpo)))
-                self.end_headers()
-                self.wfile.write(cuerpo)
-                return
+            partes = unquote(url.path).split('/', 3)
+            f = (DATOS / partes[2] / partes[3]) if len(partes) == 4 else DATOS   # puede llevar subcarpetas (iPad)
+            tipo = {'.pdf': 'application/pdf', '.dxf': 'application/dxf'}.get(f.suffix.lower())
+            if tipo and f.is_file() and DATOS.resolve() in f.resolve().parents:
+                return self._fichero(f.read_bytes(), tipo, f.name if tipo == 'application/dxf' else None)
             return self._json({'error': 'no existe'}, 404)
+        if url.path == '/panel':
+            self.send_response(302); self.send_header('Location', '/panel.html'); self.end_headers(); return
+        if url.path in ('/api/estudio', '/api/viviendas'):
+            try:
+                return self._json(panel.estado() if url.path == '/api/estudio' else panel.viviendas(DATOS))
+            except Exception as e:
+                traceback.print_exc()
+                return self._json({'error': f'{type(e).__name__}: {e}'}, 500)
+        if url.path in ('/api/vivienda', '/api/zip'):
+            ident = parse_qs(url.query).get('id', [''])[0]
+            try:
+                if url.path == '/api/zip':
+                    nombre, cuerpo = panel.zip_vivienda(DATOS, ident)
+                    return self._fichero(cuerpo, 'application/zip', nombre)
+                return self._json(panel.vivienda(DATOS, ident))
+            except (panel.ErrorPanel, ValueError, FileNotFoundError) as e:
+                return self._json({'error': str(e)}, 404)
         return super().do_GET()
 
     def do_POST(self):
@@ -136,6 +176,30 @@ class Manejador(SimpleHTTPRequestHandler):
                     resto -= len(trozo)
             print('SUBIDO:', destino, destino.stat().st_size, flush=True)
             return self._json({'ok': True, 'fichero': nombre, 'bytes': destino.stat().st_size})
+        if url.path in ('/api/estudio/plantilla', '/api/estudio/plumillas'):
+            import estudio
+            tmp = self._subida(estudio.CONFIG.parent / ('_subida' + Path(url.path).name))
+            if tmp is None:
+                return self._json({'error': f'El fichero pasa de {panel.TOPE >> 20} MB.'}, 413)
+            try:
+                subir = panel.subir_plantilla if url.path.endswith('plantilla') else panel.subir_plumillas
+                return self._json(subir(tmp))
+            except panel.ErrorPanel as e:
+                return self._json({'error': str(e)}, 400)
+            except Exception as e:
+                traceback.print_exc()
+                return self._json({'error': f'{type(e).__name__}: {e}'}, 500)
+        if url.path in ('/api/estudio', '/api/sacar-planos'):
+            pedido = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
+            try:
+                if url.path == '/api/estudio':
+                    return self._json(panel.guardar(pedido))
+                return self._json(panel.sacar_planos(DATOS, pedido.get('id', '')))
+            except panel.ErrorPanel as e:
+                return self._json({'error': str(e)}, 400)
+            except Exception as e:
+                traceback.print_exc()
+                return self._json({'error': f'{type(e).__name__}: {e}'}, 500)
         if url.path == '/api/escaneo':        # un zip de OpenPlan3D Capture (puede pesar cientos de MB): a disco a trozos
             return self._escaneo(url)
         if url.path == '/api/medida':          # respuesta a una medida guiada de un escaneo del iPad

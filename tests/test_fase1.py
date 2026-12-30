@@ -277,7 +277,7 @@ def test_ipad_planos_usa_las_respuestas_guardadas(tmp_path, monkeypatch):
     import planos
     monkeypatch.setattr(planos, 'laminas', laminas)
     monkeypatch.setattr('estudio.leer_config', lambda *a: conf)
-    monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres: [])
+    monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres, **k: [])
     assert ipad.planos(tmp_path / 'datos', 'piso/ipad/1')['sospechosas'] == []
     m = _medidas(hechos['planta'])
     for n, (lx, ly) in VERDAD.items():
@@ -296,7 +296,7 @@ def test_ipad_vuelve_a_pedir_la_luz_que_no_cuadra(tmp_path, monkeypatch):
     import planos
     monkeypatch.setattr(planos, 'laminas', lambda viv, salida, *a, **k: salida)
     monkeypatch.setattr('estudio.leer_config', lambda *a: conf)
-    monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres: [])
+    monkeypatch.setattr('imprimir.imprimir', lambda dxf, nombres, **k: [])
     r = ipad.planos(tmp_path / 'datos', 'piso/ipad/1')
     assert [s['id'] for s in r['sospechosas']] == ['luz-x:SALÓN']
     assert 'luz-x:SALÓN' in [t['id'] for t in r['vista']['tareas']]
