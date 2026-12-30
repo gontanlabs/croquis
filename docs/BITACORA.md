@@ -29,7 +29,14 @@ Una entrada por sesión, la más reciente arriba.
 - **Casa del 21-11 otra vez**, con las medidas inventadas sobre el segmento nuevo: DXF sin errores, 60 cotas (38 con
   «≈»: ahora cuentan también las de alzado y sección); un aviso, la luz x del pasillo, que no acaba en paredes a
   escuadra.
-- **Siguiente:** segunda pasada del `revisor` sobre los arreglos (`git diff ef9ae32..HEAD`), en marcha.
+- **Segunda pasada del `revisor`** (`git diff ef9ae32..HEAD`): nada que bloquee, cuatro menores, arreglados
+  (`c69db10`): el iPad avisa de las luces que no cuadran y las vuelve a pedir (`ipad.planos` las quita de las
+  respuestas y las guarda aparte); `roomplan.luz` no cuenta los tramos que van por el borde; una cara nueva tras el
+  ajuste no se queda el nombre de otra. 13 tests. Sin test todavía: la rama de la luz que no acaba en paredes a
+  escuadra (la del pasillo del 21-11 la ejercita a mano).
+- **Fase 1 terminada** salvo la confirmación de Jose en su casa (spec, todas las casillas menos esa).
+- **Siguiente:** los PDF con AutoCAD (`imprimir.py` busca el 2027; el sobremesa tiene el 2026) y, después, secciones
+  y alzados elegidos solos (C-007).
 
 ## 2026-12-30 · Auditoría de lab: el veredicto, al banco
 

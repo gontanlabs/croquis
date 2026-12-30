@@ -75,5 +75,5 @@ Una sesión (unas 4 horas de trabajo). Si se pasa, se para y se vuelve a dar for
 - [x] `ipad.planos` usa las respuestas guardadas (test con un `estado.json` inventado).
 - [x] Con la casa del 21-11 y unas medidas inventadas, `fase1.py` saca el DXF sin errores en el sobremesa (sin
       plantilla real, con la mínima): comprobación a mano, apuntada en la bitácora.
-- [ ] Revisión del `revisor` sin hallazgos de corrección abiertos.
+- [x] Revisión del `revisor` sin hallazgos de corrección abiertos.
 - [ ] Jose lo ha probado y dado por bueno: queda como la confirmación en su casa («Pendiente de Jose»).
