@@ -105,7 +105,7 @@ cumplir. Terminar la undécima casa (42446517) con `python banco/todo.py`.
 
 ## Pendiente de Jose
 
-1. ⏳ **Confirmar en su casa** (desde el 26-11; cuesta unos 30 minutos con su Bosch GLM 40-31; desde el 30-12 no frena nada): salón
+1. ⏳ **Confirmar en su casa** (desde 26-11; cuesta unos 30 minutos con su Bosch GLM 40-31; desde el 30-12 no frena nada): salón
    y comedor con el láser y la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si
    compensa. La vía sin Jose ya está en marcha: el veredicto sale del banco; esto solo lo confirma. Lo junta lab con lo
    demás de Jose.
