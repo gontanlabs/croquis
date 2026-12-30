@@ -67,13 +67,13 @@ Una sesión (unas 4 horas de trabajo). Si se pasa, se para y se vuelve a dar for
 
 ## Terminado cuando
 
-- [ ] `python scripts/comprobar.py` en verde y la CI en verde.
-- [ ] En el test, cada luz del modelo ajustado queda a ±1 mm de la del láser y cada pared con las dos luces medidas a
+- [x] `python scripts/comprobar.py` en verde y la CI en verde.
+- [x] En el test, cada luz del modelo ajustado queda a ±1 mm de la del láser y cada pared con las dos luces medidas a
       ±5 mm de la verdad; las cotas de las paredes sin medir llevan «≈» y las medidas no.
-- [ ] En el test, `laminas()` con la plantilla mínima saca un DXF con las cuatro láminas (distribución, cotas, alzado
+- [x] En el test, `laminas()` con la plantilla mínima saca un DXF con las cuatro láminas (distribución, cotas, alzado
       y sección), que `ezdxf` abre y audita sin errores, y el cuadro de superficies con las áreas del modelo ajustado.
-- [ ] `ipad.planos` usa las respuestas guardadas (test con un `estado.json` inventado).
-- [ ] Con la casa del 21-11 y unas medidas inventadas, `fase1.py` saca el DXF sin errores en el sobremesa (sin
+- [x] `ipad.planos` usa las respuestas guardadas (test con un `estado.json` inventado).
+- [x] Con la casa del 21-11 y unas medidas inventadas, `fase1.py` saca el DXF sin errores en el sobremesa (sin
       plantilla real, con la mínima): comprobación a mano, apuntada en la bitácora.
 - [ ] Revisión del `revisor` sin hallazgos de corrección abiertos.
 - [ ] Jose lo ha probado y dado por bueno: queda como la confirmación en su casa («Pendiente de Jose»).

@@ -100,8 +100,8 @@ medir en la revisión del 10-02-2027 (`docs/DISENO.md` › «Dónde falla»).
 **Siguiente: fase 1 de punta a punta sin Jose** (Plan › 2): del `plan.json` del escaneo del 21-11 y unas medidas de
 láser inventadas, el modelo de la vivienda y las láminas EA.01–EA.04 en la plantilla, con un test. Spec escrita y
 aprobada por el jefe del equipo (30-12, `docs/specs/fase1.md`): las medidas del láser, aplicadas al modelo con un ajuste
-por ejes, y «≈» en las cotas que no cumplen. Programada y en verde (`5724ce9`, 8 tests con un piso inventado;
-con la casa del 21-11 sale el DXF). Falta el `revisor` sobre `git diff ec1835d..HEAD`. La prueba en casa queda como confirmación («Pendiente de Jose»).
+por ejes, y «≈» en las cotas que no cumplen. Programada y en verde (`5724ce9`); revisada y arreglada (`e62e821`, 11 tests; con la
+casa del 21-11 sale el DXF). Falta la segunda pasada del `revisor` sobre los arreglos (`git diff ef9ae32..HEAD`). La prueba en casa queda como confirmación («Pendiente de Jose»).
 
 **Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 

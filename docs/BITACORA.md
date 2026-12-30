@@ -20,7 +20,16 @@ Una entrada por sesión, la más reciente arriba.
 - **Casa del 21-11 con medidas inventadas** (`prototipo/salida/fase1/`, fuera de git): DXF sin errores de auditoría,
   60 cotas (26 con «≈», las de paredes sin medir) y cada estancia con las luces del láser. PDF sin probar: el
   sobremesa tiene AutoCAD 2026 y `imprimir.py` busca el 2027; la plantilla mínima no lleva configuración de página.
-- **Siguiente:** el `revisor` sobre `git diff ec1835d..HEAD` y arreglar lo aceptado.
+- **Revisor (`git diff ec1835d..HEAD`), cuatro hallazgos aceptados y arreglados** (`e62e821`): una luz que no cuadra
+  con el escaneo (o una errata, «5000») o que contradice a las demás seguía mandando en el ajuste y su cota salía
+  buena: ahora sale del ajuste (en una contradicción, todas las implicadas), sus cotas llevan «≈» e `ipad.planos`
+  devuelve las sospechosas; la luz va de pared a pared por dentro (`roomplan.luz`, también en una L) y el iPad pide
+  ese segmento; las estancias conservan el nombre del escaneo tras el ajuste; «≈» también en alzados y secciones
+  (huecos, antepechos, dinteles y alturas sin medir). 11 tests.
+- **Casa del 21-11 otra vez**, con las medidas inventadas sobre el segmento nuevo: DXF sin errores, 60 cotas (38 con
+  «≈»: ahora cuentan también las de alzado y sección); un aviso, la luz x del pasillo, que no acaba en paredes a
+  escuadra.
+- **Siguiente:** segunda pasada del `revisor` sobre los arreglos (`git diff ef9ae32..HEAD`), en marcha.
 
 ## 2026-12-30 · Auditoría de lab: el veredicto, al banco
 
