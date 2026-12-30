@@ -53,7 +53,7 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
 1. ✅ Investigación de captura (`docs/INVESTIGACION-CAPTURA.md`): el móvil Android sin LiDAR no basta; el iPad Pro con
    RoomPlan sí (comedor: −5 mm de ancho; los 18 cm del largo eran un hueco que RoomPlan simplifica). Los aparatos que
    miden desde el medio de la habitación (escáneres, P2P, Matterport) y su cuenta: `docs/INVESTIGACION-MEDIDORES.md`.
-2. ⏳ **Fase 1, sin app propia:** escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
+2. 🔄 **Fase 1, sin app propia:** escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
    medidas guiadas tecleadas (el GLM 40-31 no tiene Bluetooth) con preguntas de huecos y salientes por pared → planos
    EA.01–EA.04 en la plantilla. Primera prueba: el comedor de Jose.
 3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
@@ -98,8 +98,9 @@ medir. **Dónde falla:** el error se reparte (paredes de 2,5 a 4 m, 71 % a 2 cm;
 paredes cortas cogen otra superficie siempre; afinar más el paso 3 no acerca los ±5 mm: se para aquí y se vuelve a
 medir en la revisión del 10-02-2027 (`docs/DISENO.md` › «Dónde falla»).
 **Siguiente: fase 1 de punta a punta sin Jose** (Plan › 2): del `plan.json` del escaneo del 21-11 y unas medidas de
-láser inventadas, el modelo de la vivienda y las láminas EA.01–EA.04 en la plantilla, con un test. Tarea grande: antes,
-`docs/specs/fase1.md`, aprobada por el jefe del equipo. La prueba en casa queda como confirmación («Pendiente de Jose»).
+láser inventadas, el modelo de la vivienda y las láminas EA.01–EA.04 en la plantilla, con un test. Spec escrita y
+aprobada por el jefe del equipo (30-12, `docs/specs/fase1.md`): las medidas del láser, aplicadas al modelo con un ajuste
+por ejes, y «≈» en las cotas que no cumplen. Toca programarla. La prueba en casa queda como confirmación («Pendiente de Jose»).
 
 **Antes (26-11), veredicto de viabilidad y lista de compra:** ya no llega antes del Black Friday (Jose, 26-11, 17:15: «es de noche ya y no va a dar tiempo para mañana»); si se compra el láser, en tienda con devolución y se prueba dentro del plazo. **Kit de la prueba listo (25-11):** `prototipo/prueba_casa.py hoja` genera `prototipo/salida/prueba-casa/hoja.html` con el plano del escaneo del 21-11 (38 paredes numeradas en 7 estancias; no hace falta escanear otra vez); Jose mide cada pared y las dos luces de cada estancia con el láser, apunta «12: 3,412» y `prueba_casa.py veredicto` da, por estancia, el error del perímetro solo con el iPad y con las 2 medidas de láser. Hecho el 24-11 con el banco: viable si las cotas las da el láser (2 por estancia, p95 8 mm; ver `docs/INVESTIGACION-CAPTURA.md`). La prueba en casa de Jose pasa a confirmación, en «Pendiente de Jose».
 

@@ -2,6 +2,19 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 (noche) · Spec de la fase 1 de punta a punta
+
+- **Inicio:** `ec1835d`.
+- **Tarea del autónomo juntada:** `7fb8c952` (`a4428a2`): criterio de aceptación de la casa entera en `docs/DISENO.md`
+  y en el informe de la prueba, de ±5 mm en toda la casa a ±5 mm por estancia (C-015).
+- **Hecho:** `docs/specs/fase1.md`. Lo que falta para la fase 1 no es dibujar (ya lo hace `ipad.planos`), sino que
+  las medidas del láser que Croquis pide se usen: hoy se guardan y no se aplican, y las cotas del escaneo salen sin
+  «≈». La spec: ajuste por ejes (escaneo σ 3 cm, luces del láser σ 2 mm), margen de cada cota, «≈» si pasa de 5 mm,
+  conectado a `ipad.planos` y a `fase1.py`, con un piso inventado y una plantilla mínima en el test.
+- **Aprobada por el jefe del equipo** con dos recortes: la plantilla mínima con tope de una hora, y sin medidas el
+  modelo queda como hoy (test que lo fija).
+- **Siguiente:** programarla en una sesión, paso a paso con `comprobar.py`, y el `revisor` al acabar.
+
 ## 2026-12-30 · Auditoría de lab: el veredicto, al banco
 
 - **Inicio:** `5f6620d`. Encargo de lab por el buzón (id 20261230-123958-85a19f; auditoría
