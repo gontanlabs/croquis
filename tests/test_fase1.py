@@ -240,6 +240,12 @@ def test_laminas_con_la_plantilla_minima(tmp_path, monkeypatch):
     for vista in ('dibujar_seccion', 'dibujar_alzado'):
         assert '<>' in cotas(vista), vista
     assert '≈<>' in cotas('dibujar_seccion')
+    # Las cotas, con sus decimales (DIMRND = 0 en la plantilla no las redondea al metro)
+    doc = ezdxf.readfile(dxf)
+    con_decimales = [(round(d.get_measurement(), 3), e.dxf.text) for d in doc.modelspace().query('DIMENSION')
+                     for e in doc.blocks.get(d.dxf.geometry) if e.dxftype() in ('MTEXT', 'TEXT')
+                     if abs(d.get_measurement() - round(d.get_measurement())) > 0.005]
+    assert con_decimales and all(',' in t for _, t in con_decimales), con_decimales[:5]
     doc = ezdxf.readfile(dxf)
     auditor = doc.audit()
     assert not auditor.has_errors, [str(e) for e in auditor.errors]

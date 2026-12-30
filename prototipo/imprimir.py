@@ -13,7 +13,18 @@ import sys
 import tempfile
 from pathlib import Path
 
-ACCORE = Path(os.environ.get('ACCORECONSOLE', r'C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe'))
+
+
+def _accore() -> Path:
+    """La consola de AutoCAD: la de `ACCORECONSOLE` o la del AutoCAD más nuevo instalado (2027 en el portátil, 2026 en
+    el sobremesa)."""
+    if os.environ.get('ACCORECONSOLE'):
+        return Path(os.environ['ACCORECONSOLE'])
+    hay = sorted(Path(r'C:\Program Files\Autodesk').glob('AutoCAD 20*/accoreconsole.exe'))
+    return hay[-1] if hay else Path(r'C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe')
+
+
+ACCORE = _accore()
 
 
 def imprimir(dxf, laminas, carpeta=None) -> list[Path]:

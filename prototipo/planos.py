@@ -159,6 +159,14 @@ def _texto_cota(pl, a, b):
     return '<>' if m is not None and m <= CUMPLE else '≈<>'
 
 
+def _sin_redondeo_cero(doc):
+    """DIMRND = 0 es «sin redondear» en AutoCAD, pero ezdxf 1.4 redondea entonces la cota al entero (4,19 → «4»), y
+    AutoCAD imprime el bloque tal como lo dibuja ezdxf. Se quita el valor, que significa lo mismo."""
+    for ds in doc.dimstyles:
+        if ds.dxf.hasattr('dimrnd') and not ds.dxf.dimrnd:
+            ds.dxf.discard('dimrnd')
+
+
 def _texto_escaneo(pl):
     """Cota que sale solo del escaneo (huecos, antepechos, dinteles): «≈» en una planta de escaneo (σ 3 cm)."""
     return '≈<>' if hasattr(pl, 'margen') else '<>'
@@ -523,6 +531,7 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion: dict, alzado: dict, c
     sustituye a la planta de una vivienda medida (p. ej. la de un escaneo de RoomPlan, `roomplan.importar`)."""
     conf = conf or leer_config()
     doc = ezdxf.readfile(conf['plantilla'])
+    _sin_redondeo_cero(doc)
     msp = doc.modelspace()
     L = conf['laminas']
     _, vp_planta = _ventana_principal(doc, L['cotas'])

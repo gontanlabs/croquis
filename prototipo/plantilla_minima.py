@@ -28,7 +28,7 @@ def crear(ruta: Path) -> dict:
             doc.layers.add(c)
     doc.styles.add(conf['estilo_texto'], font='arial.ttf')
     doc.dimstyles.new(conf['estilo_cota'], dxfattribs={'dimtxt': 0.1, 'dimasz': 0.08, 'dimexe': 0.05,
-                                                       'dimexo': 0.05, 'dimdec': 2, 'dimtxsty': conf['estilo_texto']})
+                                                       'dimexo': 0.05, 'dimgap': 0.03, 'dimdec': 2, 'dimtxsty': conf['estilo_texto']})
     caj = conf['cajetin']
     blk = doc.blocks.new(caj['bloque'])
     blk.add_lwpolyline([(0, 0), (18, 0), (18, 4), (0, 4)], close=True)
@@ -36,7 +36,9 @@ def crear(ruta: Path) -> dict:
         blk.add_attdef(etiqueta, (0.5, 3.3 - i * 0.7), dxfattribs={'height': 0.3})
     for nombre in conf['laminas'].values():
         lay = doc.layouts.new(nombre)
-        lay.add_viewport(center=(19, 15), size=(36, 24), view_center_point=(0, 0), view_height=12)
+        # A3 apaisado para «DWG To PDF»; la presentación va en cm (1 unidad = 10 mm), como la de los estudios
+        lay.page_setup(size=(420, 297), units='mm', scale=(10, 1), name='ISO_full_bp_A3', device='DWG To PDF.pc3')
+        lay.add_viewport(center=(21, 17.5), size=(38, 22), view_center_point=(0, 0), view_height=11)   # sobre el cajetín
         lay.add_blockref(caj['bloque'], (22, 0.5)).add_auto_attribs({e: '' for e in caj['campos'].values()})
     doc.saveas(ruta)
     conf['plantilla'] = str(ruta)
