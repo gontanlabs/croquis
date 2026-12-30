@@ -2,6 +2,27 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (madrugada, 2) · PDF sin AutoCAD (fase 5)
+
+- **Inicio:** `d7ab2a4`. Spec `docs/specs/pdf-sin-autocad.md`, aprobada por el jefe (`27cb55a`). Hecho en `3b16f73`:
+  - `imprimir.imprimir(..., motor=)`: ezdxf por defecto (`CROQUIS_MOTOR=autocad` vuelve a la consola). Cada hoja con
+    el papel, los márgenes, el origen y la escala de la presentación: ezdxf, sin decirle nada, encaja el dibujo a la
+    página (por eso salía desplazado).
+  - Plumillas: el `.ctb` de `estudio.json` › `plumillas` o el que nombra la presentación, junto a la plantilla; leído
+    también en cp1252. ezdxf solo toma el grosor del `.ctb` si el objeto tiene color propio, y todo lo de Croquis va
+    PorCapa: se toma del color ya resuelto, como AutoCAD (sin esto, el `.ctb` no cambiaba ningún grosor).
+  - El marco de las ventanas, como lo imprime AutoCAD (ezdxf no lo dibuja); aviso si falta una fuente SHX.
+  - `comparar_pdf.py` mide el listón. 9 tests en `tests/test_imprimir.py`; ezdxf y pymupdf, a la CI.
+- **Casa del 21-11, seis hojas, `fase1 --pdf` con `ACCORECONSOLE` apuntando a nada:** 99,3 % a 100 % de solape con las
+  de AutoCAD en los dos sentidos (listón, 95 %), 4,5 s en total frente a unos 20 s. También con el `.ctb` del estudio
+  en los dos motores: 99,5 % a 100 %. Mirado hoja a hoja: solo se mueven un píxel algunos títulos (la fuente).
+  Los trazos de 0 mm salen en gris claro al pasarlos a imagen: la comparación cuenta como tinta todo lo que no sea
+  casi blanco (umbral 240), no el negro solo.
+- **Colores, idénticos a AutoCAD; grosores, los del `.ctb`.** AutoCAD saca los suyos algo más finos (su controlador
+  de PDF los redondea a 1/600″: 0,80 → 0,72 mm, 0,13 → 0,085 mm); como mucho 0,08 mm. No se imita.
+- **Sin comprobar:** la plantilla real del estudio (fuentes SHX, `plot_style_name`), que no está en el sobremesa.
+- **Siguiente:** revisor sobre `git diff d7ab2a4..HEAD` sin `docs/`.
+
 ## 2026-12-31 (madrugada) · Revisor de las secciones y alzados (C-007)
 
 - **Inicio:** `4a31361`. Revisor (Opus) sobre `git diff a58cc48..HEAD` sin `docs/`: 3 hallazgos y un hueco de tests,

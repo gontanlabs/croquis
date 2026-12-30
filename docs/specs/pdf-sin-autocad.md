@@ -64,13 +64,13 @@ Una sesión. Si a mitad no salen las hojas de la casa del 21-11 encajadas en el 
 ## Terminado cuando
 
 - [ ] `python scripts/comprobar.py` en verde y la CI en verde.
-- [ ] Test con la plantilla mínima y una tabla de plumillas inventada: una hoja por lámina, del tamaño de su papel
+- [x] Test con la plantilla mínima y una tabla de plumillas inventada: una hoja por lámina, del tamaño de su papel
       (A3, 420 × 297 mm ± 1 mm), y una línea de color ACI 7 sale con el grosor y el color de la tabla (leído del PDF
       con PyMuPDF).
-- [ ] Test: el `.ctb` con texto en cp1252 se lee.
-- [ ] Casa del 21-11, las seis hojas con `motor='ezdxf'` y con `'autocad'`, pasadas a PNG a 100 ppp: el dibujo de
+- [x] Test: el `.ctb` con texto en cp1252 se lee.
+- [x] Casa del 21-11, las seis hojas con `motor='ezdxf'` y con `'autocad'`, pasadas a PNG a 100 ppp: el dibujo de
       ezdxf cae sobre el de AutoCAD (lo negro de una, dilatado 2 píxeles, cubre al menos el 95 % de lo negro de la
       otra, en los dos sentidos), y mirado hoja a hoja.
-- [ ] Sin AutoCAD instalado (`ACCORECONSOLE` apuntando a nada), `fase1.main --plantilla-minima` saca los PDF.
+- [x] Sin AutoCAD instalado (`ACCORECONSOLE` apuntando a nada), `fase1.main --plantilla-minima` saca los PDF.
 - [ ] Revisión sin hallazgos de corrección abiertos.
 - [ ] Jose lo ha probado y dado por bueno (va con la confirmación en casa de «Pendiente de Jose»).
