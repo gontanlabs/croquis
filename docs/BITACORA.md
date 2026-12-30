@@ -2,6 +2,20 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-30 (noche, 4) · Revisor de las paredes torcidas
+
+- **Inicio:** `b1bd7c2`. Revisor sobre `git diff f9b492a..HEAD` (sin `docs/`): 3 hallazgos menores, los tres
+  arreglados (`8bf4006`), cada uno con un test que falla sin el arreglo:
+  - «No hay pared» entre dos tramos paralelos a menos de 0,6 m: `_puentes` volvía a poner la misma diagonal, sin id, y
+    el iPad dejaba de preguntar. Ahora los puentes no van por donde había una pared quitada.
+  - Una diagonal hecha de dos tramos seguidos de RoomPlan no se preguntaba (solo las de un tramo). Ahora sí, con el id
+    del primero.
+  - El contador del iPad pasaba del total («11 de 10») al contestar «Recta» o «No hay pared».
+- **Sin arreglar, anotado:** con «Saltar» se pueden medir luces antes de contestar un giro; si «No hay pared» junta
+  estancias, esas luces pueden quedar en otra (lo normal, en `sospechosas`; sin comprobar). Sin test: `dimzin` del
+  estilo, el aviso «sin sitio para el nombre» y el último recurso de la cota junto a la hoja de la puerta.
+- **Siguiente:** C-007, secciones y alzados elegidos solos.
+
 ## 2026-12-30 (noche, 3) · Revisor de las cotas y paredes torcidas
 
 - **Inicio:** `f9b492a`.

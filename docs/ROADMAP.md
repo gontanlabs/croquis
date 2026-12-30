@@ -96,12 +96,10 @@ cada commit y el `revisor` al terminar (ver `CLAUDE.md`).
 medir el 10-02-2027): las cotas las da el láser. ✅ Fase 1 de punta a punta (`docs/specs/fase1.md`) terminada salvo la
 confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumple, cuatro láminas en PDF con AutoCAD 2026
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
-pregunta si van en diagonal, rectas o no existen (`10328d3`).
+pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`).
 
 **Siguiente:**
-1. ⏳ Pasada del `revisor` sobre `git diff f9b492a..HEAD` (paredes torcidas y arreglos de las cotas) y arreglar lo
-   aceptado.
-2. ⏳ Secciones y alzados elegidos solos (C-007).
+1. ⏳ Secciones y alzados elegidos solos (C-007).
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
