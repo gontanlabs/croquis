@@ -30,7 +30,7 @@ def _tabla(ruta, descripcion='Plumillas de prueba'):
 def _en_cp1252(ruta):
     """El mismo `.ctb`, con el texto en cp1252 en vez de UTF-8 (como los que guarda AutoCAD en Windows)."""
     crudo = ruta.read_bytes()
-    texto = zlib.decompress(crudo[60:]).decode('utf-8')
+    texto = imprimir.cuerpo_ctb(crudo).decode('utf-8') + chr(0)
     cuerpo = texto.encode('cp1252')
     comp = zlib.compress(cuerpo)
     ruta.write_bytes(crudo[:48] + struct.pack('<LLL', zlib.adler32(comp), len(cuerpo), len(comp)) + comp)

@@ -73,15 +73,25 @@ def imprimir(dxf, laminas, carpeta=None, motor=None, plumillas=None) -> list[Pat
     return [p for p in pdfs if p.exists()]
 
 
+def cuerpo_ctb(crudo: bytes) -> bytes:
+    """El texto, aún en bytes, de un `.ctb`: tras 48 bytes de cabecera van tres enteros (comprobación y longitudes) y el
+    zlib. AutoCAD los guarda de 4 bytes (el zlib empieza en el 60); ezdxf, de 8 si corre en Linux (en el 72)."""
+    for inicio in (60, 72):
+        try:
+            return zlib.decompress(crudo[inicio:]).rstrip(b'\0')
+        except zlib.error:
+            continue
+    raise ValueError('no es un .ctb comprimido')
+
+
 def leer_ctb(ruta):
     """La tabla de plumillas (`.ctb`) de AutoCAD. ezdxf la lee como UTF-8; las del estudio llevan tildes en cp1252
     (la descripción), así que si falla se descomprime y se lee en cp1252."""
     from ezdxf.addons import acadctb
     try:
         return acadctb.load(str(ruta))
-    except (UnicodeDecodeError, ValueError):
-        crudo = Path(ruta).read_bytes()
-        texto = zlib.decompress(crudo[60:]).rstrip(b'\0').decode('cp1252')
+    except (UnicodeDecodeError, ValueError, zlib.error):
+        texto = cuerpo_ctb(Path(ruta).read_bytes()).decode('cp1252')
         tabla = acadctb.ColorDependentPlotStyles()
         tabla.parse(texto)
         return tabla

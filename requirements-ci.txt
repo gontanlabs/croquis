@@ -1,8 +1,9 @@
-# Solo lo que necesitan las comprobaciones (CI y local), no todo el prototipo (torch…). ezdxf y pymupdf, para las
+# Solo lo que necesitan las comprobaciones (CI y local), no todo el prototipo (torch…). ezdxf (con pillow) y pymupdf, para las
 # láminas y su PDF (desde el 31-12, PDF sin AutoCAD).
 numpy==2.5.4
 pytest==9.2.0
 ruff==0.17.6
 shapely==2.2.0
 ezdxf==1.4.5
+pillow==13.0.0
 pymupdf==2.2
