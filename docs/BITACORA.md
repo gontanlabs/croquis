@@ -8,6 +8,10 @@ Una entrada por sesión, la más reciente arriba.
   `C:\Users\jgont\lab\docs\auditoria\2026-12-30-productos.md`, sección «Croquis»).
 - **Entre el 22-12 y hoy (autónomo, 14 commits):** tests de la vivienda, de `prueba_casa` y del paso 4 (medidas de
   láser por estancia); en el banco, `sesgo.py`, `continuidad.py`, `elegir_cara.py` e `informe_casas.py`, sueltas.
+  Tareas, con su commit: `3d9882fc` (`7f6a3c4`, README del banco), `fd6f979b` (`921ecfe`, Procesos abiertos),
+  `79b19d23` (`8afb270`, test de `prueba_casa`), `b68f8914` (`3997086`, test de la vivienda), `1763594b` (`a4201a5`,
+  `sesgo.py`), `9db671ba` (`81327e8`, `continuidad.py`), `049a1d5d` (`c013639`, medidas por estancia), `2f899c9a`
+  (`0c1e626`, test del sesgo) y `ed3bf8d9` (`2a690f1`, `elegir_cara.py`).
 - **cro 1, hecho:** el veredicto ya no espera a la casa de Jose: sale del banco. La prueba en casa pasa a «Pendiente de
   Jose» como confirmación, con su fecha (desde el 26-11).
 - **cro 2, en marcha:** las cuatro piezas, conectadas al paso 3 como opciones (`f8c0c4f`); `todo.py` mide cuatro
