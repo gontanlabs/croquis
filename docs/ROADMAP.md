@@ -100,12 +100,15 @@ confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumpl
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
 alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF sin AutoCAD (`3b16f73`,
-revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`); su cajetín editable (`c62a52b`, revisor y arreglos `420aaac`).
+revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`); su cajetín editable (`c62a52b`, revisor y arreglos `420aaac`). ✅ Panel en la red del estudio, con llave
+(`docs/specs/panel-en-red.md`, `f8f2b1b`, revisor y arreglos en el commit siguiente).
 
 **Siguiente:**
-1. ⏳ **Elegir lo siguiente con el jefe** (skill `equipo`): la fase 6 (probarlo en VLANC y preparar la venta) y la 2
-   (app propia, cuenta de desarrollador de Apple) piden a Jose; sin él quedan, por ejemplo, publicar el panel en la red
-   del estudio o la prueba con la plantilla real cuando esté en el sobremesa.
+1. ⏳ **Prueba con la plantilla real del estudio** (está en el sobremesa: `C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`;
+   fuera del repo, nunca se copia a él): pasarla a DXF con la consola de AutoCAD sobre una copia, subirla por el panel,
+   revisar sus nombres y sacar los planos del piso inventado; comprobar fuentes SHX, `plot_style_name`, imágenes,
+   WIPEOUT y tablas, y el cuadro de superficies (`cuadro.capa`). Lo que falle, arreglado con su test.
+2. ⏳ Después, con el jefe: la fase 6 (probarlo en VLANC) y la 2 (app propia) piden a Jose.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

@@ -110,3 +110,25 @@ def test_la_llave_se_crea_una_vez(tmp_path):
     assert srv.llave(tmp_path / 'estudio') == primera
     (tmp_path / 'estudio' / 'llave.txt').unlink()
     assert srv.llave(tmp_path / 'estudio') != primera
+
+
+def test_cookie_rara_de_otra_web_no_estropea_la_llave(en_red):
+    """Otra web del mismo equipo (otro puerto) deja una cookie que SimpleCookie no entiende: la llave sigue valiendo."""
+    galletas = f'prefs={{"tema":"oscuro"}}; {srv.COOKIE}=llave-de-prueba_123'
+    codigo, _, _ = _pedir(en_red + '/api/viviendas', Cookie=galletas, **DESDE_LA_RED)
+    assert codigo == 200
+
+
+def test_el_formulario_vuelve_a_la_misma_pagina(en_red):
+    """En el iPad sin cookie, `ipad.html?id=…` pide la llave; el formulario conserva el `id`."""
+    import re
+    codigo, _, cuerpo = _pedir(en_red + '/ipad.html?id=piso%2Fipad%2F1', **DESDE_LA_RED)
+    pagina = cuerpo.decode('utf-8')
+    assert codigo == 401 and re.search(r'<input type="hidden" name="id" value="piso/ipad/1">', pagina)
+    codigo, cab, _ = _pedir(en_red + '/ipad.html?id=piso%2Fipad%2F1&llave=llave-de-prueba_123', **DESDE_LA_RED)
+    assert codigo == 302 and cab['Location'] == '/ipad.html?id=piso%2Fipad%2F1'
+
+
+def test_un_get_no_deja_carpetas(base, tmp_path):
+    codigo, _, cuerpo = _pedir(base + '/api/datos?nombre=basura')
+    assert codigo == 200 and json.loads(cuerpo) is None and not (tmp_path / 'datos' / 'basura').exists()

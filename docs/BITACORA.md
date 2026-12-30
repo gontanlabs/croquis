@@ -2,6 +2,23 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana) · Panel en la red del estudio, con llave
+
+- **Inicio:** `568a7a2`. Lo eligió el jefe (sin agentes, decisión pequeña): lo que frena la prueba en VLANC sin pedir
+  nada a Jose; spec `docs/specs/panel-en-red.md`. Hecho en `f8f2b1b`: con `--red`, lo que no llega de este equipo
+  necesita la llave de `~/.croquis/llave.txt` (se crea sola; el enlace con llave y su QR en texto salen en la consola
+  al arrancar) y la cookie la recuerda; sin llave, una página en castellano para escribirla. Siempre, con `--red` o
+  sin él: 403 a peticiones con `Origin` de otra web y, sin `--red`, a direcciones que no sean `localhost` (el truco
+  del dominio que apunta a `127.0.0.1`). Probado con Playwright por la IP del sobremesa: sin llave, falsa, buena,
+  panel y descarga del DXF. Tests en `tests/test_panel_en_red.py`.
+- **Revisor** sobre `git diff 568a7a2..HEAD`: ninguna forma de saltarse la llave ni el `Origin`; 2 menores y una
+  observación, arreglados en el commit siguiente: una cookie rara de otra web del mismo equipo hacía que
+  `SimpleCookie` perdiera la de la llave (ahora se lee a mano), el formulario de la llave perdía el `id` del escaneo
+  del iPad (va en campos ocultos) y un `GET /api/datos` creaba carpetas vacías.
+- **Sin comprobar:** Safari de un iPad de verdad (cookie por IP).
+- **Visto al cerrar:** la plantilla real sí está en el sobremesa (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`):
+  es lo siguiente.
+
 ## 2026-12-31 (madrugada, 3) · Panel web del estudio (fase 4)
 
 - **Inicio:** `094c46e`. Spec `docs/specs/panel-web.md`, aprobada por el jefe. Hecho en `ec7ee2e`: `/panel` en el

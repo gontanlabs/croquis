@@ -41,7 +41,7 @@ Una sesión corta. Sin cuentas ni usuarios: una sola llave por servidor.
 
 ## Terminado cuando
 
-- [ ] `python scripts/comprobar.py` en verde y la CI en verde.
+- [x] `python scripts/comprobar.py` en verde y la CI en verde (`f8f2b1b`; la de los arreglos, al subirlos).
 - [x] Test: con llave, sin ella se recibe 401 con la página; con una llave falsa, también; con la buena en la
       dirección, 302 a la misma página sin la llave y la cookie; con la cookie, 200.
 - [x] Test: una petición con `Origin` de otra web da 403 y no cambia `estudio.json`; con `Host` de otro dominio sin

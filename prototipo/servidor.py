@@ -25,7 +25,6 @@ import sys
 import traceback
 import unicodedata
 import uuid
-from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
@@ -74,15 +73,16 @@ PAGINA_LLAVE = """<!doctype html><html lang="es"><meta charset="utf-8">
 <p>{motivo}</p>
 <p>Abre el enlace con llave que escribe el ordenador del estudio al arrancar Croquis (o escanea su código QR),
 o escribe aquí la llave (está en <code>llave.txt</code>, en la carpeta del estudio de ese ordenador).</p>
-<form method="get" action="{accion}"><input name="llave" autocomplete="off" style="font-size: 1.1rem; width: 100%"
+<form method="get" action="{accion}">{ocultos}<input name="llave" autocomplete="off" style="font-size: 1.1rem; width: 100%"
  aria-label="Llave"><p><button>Entrar</button></p></form></body></html>"""
 
 
-def carpeta(nombre: str) -> Path:
+def carpeta(nombre: str, crear: bool = True) -> Path:
     s = unicodedata.normalize('NFKD', nombre).encode('ascii', 'ignore').decode().lower()
     s = re.sub(r'[^a-z0-9]+', '-', s).strip('-') or 'vivienda'
     c = DATOS / s
-    c.mkdir(parents=True, exist_ok=True)
+    if crear:
+        c.mkdir(parents=True, exist_ok=True)
     return c
 
 
@@ -154,15 +154,15 @@ class Manejador(SimpleHTTPRequestHandler):
                 self._rechazar(302, '', cabeceras=(('Location', destino), ('Set-Cookie', cookie)))
                 return False
         else:
-            try:
-                galleta = SimpleCookie(self.headers.get('Cookie', '')).get(COOKIE)
-            except CookieError:
-                galleta = None
-            if galleta is not None and hmac.compare_digest(galleta.value.encode(), buena):
+            # a mano: SimpleCookie deja de leer en la primera cookie rara de otra web del mismo equipo
+            galletas = (t.strip().partition('=') for t in self.headers.get('Cookie', '').split(';'))
+            if any(k == COOKIE and hmac.compare_digest(v.strip().strip('"').encode(), buena) for k, _, v in galletas):
                 return True
             dada = None
         motivo = 'Esa llave no es la de este Croquis.' if dada else 'Para entrar desde otro equipo hace falta la llave.'
-        self._rechazar(401, PAGINA_LLAVE.format(motivo=motivo, accion=html.escape(url.path or '/')),
+        ocultos = ''.join(f'<input type="hidden" name="{html.escape(k)}" value="{html.escape(v)}">'
+                          for k, vs in q.items() for v in vs)             # vuelve a la misma página, con lo suyo
+        self._rechazar(401, PAGINA_LLAVE.format(motivo=motivo, accion=html.escape(url.path or '/'), ocultos=ocultos),
                        'text/html; charset=utf-8')
         return False
 
@@ -218,7 +218,7 @@ class Manejador(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == '/api/datos':
             nombre = parse_qs(url.query).get('nombre', ['vivienda'])[0]
-            f = carpeta(nombre) / 'datos.json'
+            f = carpeta(nombre, crear=False) / 'datos.json'      # un GET no deja carpetas
             return self._json(json.loads(f.read_text(encoding='utf-8')) if f.exists() else None)
         if url.path == '/subir':
             self.send_response(302); self.send_header('Location', '/subir.html'); self.end_headers(); return
