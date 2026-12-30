@@ -302,12 +302,46 @@ def vivienda(datos: Path, ident: str) -> dict:
     datos = Path(datos).resolve()
     v = ipad.vista(datos, ident)
     c = ipad._carpeta(datos, ident)
-    est = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
-    return {**v, 'fecha': _fecha(c), 'sospechosas': est.get('sospechosas', []), **_ficheros(c, datos)}
+    est = ipad._estado(c)
+    return {**v, 'fecha': _fecha(c), 'sospechosas': est.get('sospechosas', []), 'cajetin': ipad.cajetin(est),
+            **_ficheros(c, datos)}
 
 
-def sacar_planos(datos: Path, ident: str, config: Path | None = None) -> dict:
-    """`ipad.planos` con la configuración del estudio, solo si está completa (si no, dice qué falta)."""
+def _escaneo(datos: Path, ident: str) -> Path:
+    """La carpeta de un escaneo de dentro de `datos`, o un error del panel si no existe."""
+    try:
+        c = ipad._carpeta(datos, ident)
+    except ValueError:
+        c = None
+    if not ident or c is None or not (c / 'estado.json').is_file():
+        raise ErrorPanel(f'No hay ningún escaneo «{ident}».')
+    return c
+
+
+def guardar_cajetin(datos: Path, ident: str, cambios: dict) -> dict:
+    """Promotor, referencia y dirección del cajetín de un escaneo, en su `estado.json` (salen en los planos)."""
+    datos = Path(datos).resolve()
+    c = _escaneo(datos, ident)
+    limpio = {}
+    for clave, valor in (cambios or {}).items():
+        if clave not in ipad.CAJETIN:
+            raise ErrorPanel(f'{clave}: no es un campo del cajetín')
+        if not isinstance(valor, str):
+            raise ErrorPanel(f'{clave}: tiene que ser un texto')
+        valor = ' '.join(valor.split())
+        if len(valor) > 200:
+            raise ErrorPanel(f'{clave}: demasiado largo para el cajetín (más de 200 letras)')
+        limpio[clave] = valor
+    with ipad.CERROJO:
+        est = ipad._estado(c)
+        est['cajetin'] = {**ipad.cajetin(est), **limpio}
+        ipad._guardar_estado(c, est)
+    return vivienda(datos, ident)
+
+
+def sacar_planos(datos: Path, ident: str, config: Path | None = None, cajetin: dict | None = None) -> dict:
+    """`ipad.planos` con la configuración del estudio, solo si está completa (si no, dice qué falta). `cajetin`: lo
+    que el estudio ha escrito en el cajetín, que se guarda antes."""
     ruta = _config(config)
     e = estado(ruta)
     if not e['plantilla']:
@@ -317,6 +351,9 @@ def sacar_planos(datos: Path, ident: str, config: Path | None = None) -> dict:
     if e['faltas']:
         raise ErrorPanel('La configuración del estudio no cuadra con la plantilla: '
                          + '; '.join(f['texto'] for f in e['faltas']) + '. Corrígelo en «Estudio».')
+    _escaneo(Path(datos).resolve(), ident)
+    if cajetin:
+        guardar_cajetin(datos, ident, cajetin)
     with _CERROJO:
         conf = estudio.leer_config(ruta)
     r = ipad.planos(Path(datos), ident, conf=conf)
@@ -335,5 +372,5 @@ def zip_vivienda(datos: Path, ident: str) -> tuple[str, bytes]:
     with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
         for f in ficheros:
             z.write(f, f.name)
-    nombre = ipad._slug(json.loads((c / 'estado.json').read_text(encoding='utf-8')).get('nombre', 'vivienda'))
+    nombre = ipad._slug(ipad._estado(c).get('nombre', 'vivienda'))
     return f'{nombre}-{c.name}.zip', b.getvalue()

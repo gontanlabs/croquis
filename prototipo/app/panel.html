@@ -40,6 +40,7 @@
   .ficheros .caja p { margin: 6px 0 12px; }
   .campos { display: grid; grid-template-columns: 240px 1fr; gap: 8px 16px; align-items: center; }
   .campos label { color: var(--s); }
+  .campos.cajetin { grid-template-columns: 96px 1fr; }
   select, input[type=text] { width: 100%; padding: 8px 10px; font: inherit; color: var(--t); background: var(--f); border: 1px solid var(--b); border-radius: 8px; }
   select.mal, input.mal { border-color: var(--mal); }
   .falta { grid-column: 2; color: var(--mal); font-size: 13px; margin-top: -4px; }
@@ -79,6 +80,13 @@
         <h3>Medidas</h3>
         <div id="v-medidas"></div>
         <div id="v-sospechosas"></div>
+        <h3>Cajetín</h3>
+        <div class="campos cajetin" id="v-cajetin">
+          <label for="c-promotor">Promotor</label><input type="text" id="c-promotor" data-caj="promotor" maxlength="200">
+          <label for="c-referencia">Referencia</label><input type="text" id="c-referencia" data-caj="referencia" maxlength="200">
+          <label for="c-direccion">Dirección</label><input type="text" id="c-direccion" data-caj="direccion" maxlength="200">
+        </div>
+        <p class="s" id="v-cajetin-guardado">Sale en el cajetín de cada lámina, con la fecha del día en que se sacan.</p>
         <h3>Planos</h3>
         <p class="s" id="v-planos-fecha"></p>
         <button class="a" id="b-planos">Sacar los planos</button>
@@ -187,6 +195,8 @@ function pintarVivienda() {
   const sosp = (V.sospechosas || []).filter((s) => !s.sin_cara);
   $('#v-sospechosas').innerHTML = sosp.length
     ? `<p class="mal">No cuadran y salen como aproximadas (≈); hay que volver a medirlas: ${sosp.map((s) => esc(s.id.replace(/^luz-[xy]:/, ''))).join(', ')}.</p>` : '';
+  for (const i of document.querySelectorAll('[data-caj]')) i.value = (V.cajetin || {})[i.dataset.caj] ?? '';
+  $('#v-cajetin-guardado').textContent = 'Sale en el cajetín de cada lámina, con la fecha del día en que se sacan.';
   $('#v-planos-fecha').textContent = V.dxf ? 'Sacados el ' + V.fecha_planos : 'Aún no se han sacado.';
   $('#b-planos').textContent = V.dxf ? 'Sacarlos otra vez' : 'Sacar los planos';
   const id = encodeURIComponent(V.id);
@@ -221,10 +231,21 @@ $('#b-planos').onclick = async () => {
   if (E && (!E.plantilla || E.faltas.length || E.error)) { fallo('Antes, la plantilla del estudio: ábrela en «Estudio» y corrige lo que sale en rojo.'); return; }
   $('#b-planos').disabled = true;
   try {
-    const r = await post('/api/sacar-planos', { id: V.id }, 'Sacando los planos (unos segundos)…');
+    const r = await post('/api/sacar-planos', { id: V.id, cajetin: leerCajetin() }, 'Sacando los planos (unos segundos)…');
     V = r.vivienda; pintarVivienda();
   } catch (err) { fallo(err.message); } finally { $('#b-planos').disabled = false; }
 };
+function leerCajetin() {
+  return Object.fromEntries([...document.querySelectorAll('[data-caj]')].map((i) => [i.dataset.caj, i.value]));
+}
+for (const i of document.querySelectorAll('[data-caj]')) {
+  i.onchange = async () => {
+    try {
+      V = await post('/api/cajetin', { id: V.id, cajetin: leerCajetin() });
+      $('#v-cajetin-guardado').innerHTML = '<span class="ok">Guardado.</span> Sale en los planos que se saquen desde ahora.';
+    } catch (err) { fallo(err.message); }
+  };
+}
 window.addEventListener('resize', () => { if (V && !$('#vivienda').hidden) dibujar(); });
 
 // ---------- estudio

@@ -192,12 +192,14 @@ class Manejador(SimpleHTTPRequestHandler):
             except Exception as e:
                 traceback.print_exc()
                 return self._json({'error': f'{type(e).__name__}: {e}'}, 500)
-        if url.path in ('/api/estudio', '/api/sacar-planos'):
+        if url.path in ('/api/estudio', '/api/sacar-planos', '/api/cajetin'):
             pedido = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
             try:
                 if url.path == '/api/estudio':
                     return self._json(panel.guardar(pedido))
-                return self._json(panel.sacar_planos(DATOS, pedido.get('id', '')))
+                if url.path == '/api/cajetin':
+                    return self._json(panel.guardar_cajetin(DATOS, pedido.get('id', ''), pedido.get('cajetin')))
+                return self._json(panel.sacar_planos(DATOS, pedido.get('id', ''), cajetin=pedido.get('cajetin')))
             except panel.ErrorPanel as e:
                 return self._json({'error': str(e)}, 400)
             except Exception as e:

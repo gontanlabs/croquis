@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import unicodedata
 import zipfile
 from pathlib import Path
@@ -20,6 +21,31 @@ from pathlib import Path
 from shapely.geometry import Point
 
 import roomplan
+
+
+# Quien lee y reescribe `estado.json` (el iPad al contestar, los planos al apartar las sospechosas, el panel con el
+# cajetín) lo hace con este cerrojo: si no, una respuesta del iPad podía perderse a mitad de sacar los planos.
+CERROJO = threading.RLock()
+
+# Lo del cajetín que el estudio rellena por vivienda en el panel (la fecha es la del día en que salen los planos).
+CAJETIN = ('promotor', 'referencia', 'direccion')
+
+
+def _estado(c: Path) -> dict:
+    with CERROJO:                                         # nunca a mitad de que otro lo reescriba
+        return json.loads((c / 'estado.json').read_text(encoding='utf-8'))
+
+
+def _guardar_estado(c: Path, estado: dict) -> None:
+    with CERROJO:
+        (c / 'estado.json').write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+def cajetin(estado: dict) -> dict:
+    """Promotor, referencia y dirección del cajetín: los del panel o, si no se han puesto, vacíos y el nombre."""
+    caj = estado.get('cajetin') or {}
+    return {'promotor': caj.get('promotor', ''), 'referencia': caj.get('referencia', ''),
+            'direccion': caj.get('direccion', estado.get('nombre', ''))}
 
 
 def _slug(t):
@@ -58,7 +84,7 @@ def _carpeta(datos, ident):
 
 def vista(datos: Path, ident: str):
     c = _carpeta(datos, ident)
-    estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
+    estado = _estado(c)
     hechas = estado['respuestas']
     r = roomplan.leer(c / 'room.json')
     pl = roomplan.importar(r, giros=giros(hechas))           # con las paredes torcidas que ya ha contestado
@@ -135,9 +161,10 @@ def _tareas(pl, r=None):
 
 def responder(datos: Path, pedido):
     c = _carpeta(datos, pedido['id'])
-    estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
-    estado['respuestas'][pedido['tarea']] = pedido['valor']
-    (c / 'estado.json').write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding='utf-8')
+    with CERROJO:
+        estado = _estado(c)
+        estado['respuestas'][pedido['tarea']] = pedido['valor']
+        _guardar_estado(c, estado)
     return vista(datos, pedido['id'])
 
 
@@ -149,13 +176,12 @@ def planos(datos: Path, ident: str, conf: dict | None = None):
     from fase1 import ajustar
     from vistas import elegir, sin_vista
     c = _carpeta(datos, ident)
-    estado = json.loads((c / 'estado.json').read_text(encoding='utf-8'))
+    estado = _estado(c)
     r = roomplan.leer(c / 'room.json')
     aj = ajustar(r, estado.get('respuestas', {}))          # las medidas del láser, al modelo (fase 1)
     pl = roomplan.importar(r, ajuste=aj)
     seccion, alzado = elegir(pl)
-    caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), 'promotor': '', 'referencia': '',
-           'direccion': estado['nombre']}
+    caj = {'fecha': datetime.date.today().strftime('%d/%m/%Y'), **cajetin(estado)}
     conf = conf or estudio.leer_config()
     hojas = []
     dxf = _planos.laminas(None, c / 'estado-actual.dxf', caj, seccion, alzado, conf=conf,
@@ -168,10 +194,12 @@ def planos(datos: Path, ident: str, conf: dict | None = None):
     # otra vez no cambiaría nada
     otra_vez = [s_ for s_ in aj['sospechosas'] if not s_.get('sin_cara')]
     if otra_vez:
-        for s_ in otra_vez:
-            estado['respuestas'].pop(s_['id'], None)
-        estado.setdefault('sospechosas', []).extend(otra_vez)
-        (c / 'estado.json').write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding='utf-8')
+        with CERROJO:                                     # releído: lo contestado mientras salían los planos se queda
+            estado = _estado(c)
+            for s_ in otra_vez:
+                estado['respuestas'].pop(s_['id'], None)
+            estado.setdefault('sospechosas', []).extend(otra_vez)
+            _guardar_estado(c, estado)
     return {'pdfs': [f'/planos/{base}/{p.name}' for p in pdfs], 'sospechosas': aj['sospechosas'],
             'sin_vista': sin_vista(pl, seccion, alzado),
             'vista': vista(datos, ident)}

@@ -194,9 +194,14 @@ def test_viviendas_planos_y_descargas(tmp_path, config):
     sin_medir = next(v for v in lista if v['id'] != ident)
     assert sin_medir['hechas'] == 0
 
-    r = panel.sacar_planos(datos, ident, config)
+    caj = {'promotor': 'Promotora Ñandú', 'referencia': 'EXP-0042', 'direccion': 'Calle Inventada 1, 3.º B'}
+    r = panel.sacar_planos(datos, ident, config, cajetin=caj)
     v = r['vivienda']
     assert v['dxf'] == f'/planos/{ident}/estado-actual.dxf' and len(v['pdfs']) >= 4
+    assert v['cajetin'] == caj                                         # lo del cajetín, guardado y en los planos
+    doc = ezdxf.readfile(datos / ident / 'estado-actual.dxf')
+    textos = {a.dxf.text for lay in doc.layouts for i in lay.query('INSERT') for a in i.attribs}
+    assert set(caj.values()) <= textos, textos
     assert next(x for x in panel.viviendas(datos) if x['id'] == ident)['fecha_planos']
     nombre, cuerpo = panel.zip_vivienda(datos, ident)
     assert nombre == 'piso-inventado-20261230-101500.zip' and cuerpo[:2] == b'PK'
@@ -265,7 +270,7 @@ def test_api_plantilla_grande_y_tope(tmp_path, servidor, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     import servidor as srv
     base, _ = servidor
-    monkeypatch.setattr(srv, 'TROZO', 256 << 10)
+    monkeypatch.setattr(srv, 'TROZO', 128 << 10)       # en Linux (LF) pesa menos
     ruta = tmp_path / 'inflada.dxf'
     crear(ruta)
     doc = ezdxf.readfile(ruta)
@@ -284,3 +289,48 @@ def test_api_plantilla_grande_y_tope(tmp_path, servidor, monkeypatch):
     codigo, _, respuesta = _pedir(base + '/api/estudio/plantilla', cuerpo)
     assert codigo == 413 and 'MB' in json.loads(respuesta)['error']
     assert not list(carpeta.glob('_subida*'))
+
+
+def test_cajetin_de_la_vivienda(tmp_path):
+    import ipad
+    datos = tmp_path / 'datos'
+    ident = _escaneo(datos)
+    v = panel.vivienda(datos, ident)
+    assert v['cajetin'] == {'promotor': '', 'referencia': '', 'direccion': 'Piso inventado'}   # sin tocar: el nombre
+    v = panel.guardar_cajetin(datos, ident, {'promotor': '  Promotora   Ñandú ', 'direccion': ''})
+    assert v['cajetin'] == {'promotor': 'Promotora Ñandú', 'referencia': '', 'direccion': ''}
+    assert panel.guardar_cajetin(datos, ident, {'referencia': 'R-1'})['cajetin']['promotor'] == 'Promotora Ñandú'
+    respuestas_antes = json.loads((datos / ident / 'estado.json').read_text(encoding='utf-8'))['respuestas']
+    assert respuestas_antes == respuestas()                           # el cajetín no toca las medidas
+    for malo, palabra in [({'fecha': 'hoy'}, 'no es un campo'), ({'promotor': 3}, 'texto'),
+                          ({'promotor': 'x' * 201}, 'largo')]:
+        with pytest.raises(panel.ErrorPanel, match=palabra):
+            panel.guardar_cajetin(datos, ident, malo)
+    for ident_malo in ['', '..', 'piso/ipad/no-existe']:
+        with pytest.raises(panel.ErrorPanel, match='escaneo'):
+            panel.guardar_cajetin(datos, ident_malo, {'promotor': 'x'})
+    assert ipad.cajetin(json.loads((datos / ident / 'estado.json').read_text(encoding='utf-8')))['referencia'] == 'R-1'
+
+
+def test_cajetin_y_medidas_a_la_vez(tmp_path):
+    """El iPad contesta medidas mientras el estudio escribe el cajetín: no se pierde ninguna de las dos cosas."""
+    from concurrent.futures import ThreadPoolExecutor
+    import ipad
+    datos = tmp_path / 'datos'
+    ident = _escaneo(datos, resp={})
+    trabajos = ([lambda i=i: ipad.responder(datos, {'id': ident, 'tarea': f't{i}', 'valor': i}) for i in range(20)]
+                + [lambda i=i: panel.guardar_cajetin(datos, ident, {'referencia': f'R-{i}'}) for i in range(20)])
+    with ThreadPoolExecutor(8) as ex:
+        for r in [ex.submit(t) for t in trabajos]:
+            r.result()
+    est = json.loads((datos / ident / 'estado.json').read_text(encoding='utf-8'))
+    assert est['respuestas'] == {f't{i}': i for i in range(20)} and est['cajetin']['referencia'].startswith('R-')
+
+
+def test_api_cajetin(servidor):
+    base, datos = servidor
+    ident = _escaneo(datos)
+    codigo, _, cuerpo = _pedir(base + '/api/cajetin', json_={'id': ident, 'cajetin': {'referencia': 'EXP-7'}})
+    assert codigo == 200 and json.loads(cuerpo)['cajetin']['referencia'] == 'EXP-7'
+    codigo, _, cuerpo = _pedir(base + '/api/cajetin', json_={'id': '../estudio', 'cajetin': {'referencia': 'x'}})
+    assert codigo == 400 and 'escaneo' in json.loads(cuerpo)['error']
