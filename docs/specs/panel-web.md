@@ -69,13 +69,17 @@ Una página nueva del servidor que ya hay (`prototipo/servidor.py`, `/panel`), c
 
 ## Terminado cuando
 
-- [ ] `python scripts/comprobar.py` en verde y la CI en verde.
-- [ ] Test: subir la plantilla mínima y una tabla de plumillas por la API deja `estudio.json` apuntando a ellas y la
+Fuera, apuntado en el ROADMAP: el cajetín editable (punto 4). El zip con todo sí se hizo.
+
+
+- [x] `python scripts/comprobar.py` en verde y la CI en verde (`ec7ee2e`, `b83005c`).
+- [x] Test: subir la plantilla mínima y una tabla de plumillas por la API deja `estudio.json` apuntando a ellas y la
       revisión de la plantilla sin faltas; con una capa renombrada en la plantilla, la falta sale con su nombre.
-- [ ] Test: un `.dxf` roto o un `.ctb` roto devuelven un error en castellano y la configuración anterior sigue igual.
-- [ ] Test: la lista de viviendas, con un escaneo de prueba en una carpeta temporal, da su nombre, sus medidas
+- [x] Test: un `.dxf` roto o un `.ctb` roto devuelven un error en castellano y la configuración anterior sigue igual.
+- [x] Test: la lista de viviendas, con un escaneo de prueba en una carpeta temporal, da su nombre, sus medidas
       hechas de las pedidas y, tras sacar los planos, su DXF y sus PDF; una descarga con `..` en la ruta da 404.
-- [ ] Prueba real: servidor en marcha en el sobremesa; desde el navegador, subir la plantilla mínima, sacar los
-      planos de `mi-casa` y descargar el DXF y un PDF (y el zip, si se hace), y que abran. Captura en `docs/capturas/`.
-- [ ] Revisión sin hallazgos de corrección abiertos.
+- [x] Prueba real: servidor en marcha en el sobremesa; desde el navegador, subir la plantilla mínima, sacar los
+      planos de `mi-casa` y descargar el DXF y un PDF (y el zip, si se hace), y que abran. Captura en `docs/capturas/`
+      (`panel-*.png`, con el piso inventado: el repo es público).
+- [x] Revisión sin hallazgos de corrección abiertos (revisor: 5 menores, arreglados en `b83005c`).
 - [ ] Jose lo ha probado y dado por bueno (va con la confirmación en casa de «Pendiente de Jose»).

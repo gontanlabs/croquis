@@ -58,7 +58,7 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
    EA.01–EA.04 en la plantilla. Primera prueba: el comedor de Jose.
 3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
    láser Bluetooth opcional.
-4. 🔄 **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF (`docs/specs/panel-web.md`).
+4. ✅ **Panel web** del estudio: subir la plantilla, ver las viviendas, descargar DXF/PDF (`docs/specs/panel-web.md`).
 5. ✅ PDF sin AutoCAD (plumillas aplicadas por el programa; `docs/specs/pdf-sin-autocad.md`, 31-12).
 6. ⏳ Probarlo en VLANC (primer cliente) y preparar la venta (suscripción por estudio).
 
@@ -100,12 +100,10 @@ confirmación en casa: modelo ajustado con el láser, «≈» en lo que no cumpl
 del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglos `96ef92c`). ✅ Paredes torcidas: el iPad
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
 alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF sin AutoCAD (`3b16f73`,
-revisor y arreglos `8154833`).
+revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`).
 
 **Siguiente:**
-1. 🔄 **Panel web del estudio** (fase 4, `docs/specs/panel-web.md`): hecho en `ec7ee2e`, CI en verde; falta el
-   revisor y sus arreglos.
-2. ⏳ **Cajetín editable** de cada vivienda (promotor, referencia, dirección) antes de sacar los planos, en
+1. ⏳ **Cajetín editable** de cada vivienda (promotor, referencia, dirección) antes de sacar los planos, en
    `estado.json`: el punto 4 de la spec del panel, que quedó fuera.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
@@ -116,7 +114,7 @@ La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `pro
 1. ⏳ **Confirmar en su casa** (desde 26-11; cuesta unos 30 minutos con su Bosch GLM 40-31; desde el 30-12 no frena nada): salón
    y comedor con el láser y la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si
    compensa. La vía sin Jose ya está en marcha: el veredicto sale del banco; esto solo lo confirma. Lo junta lab con lo
-   demás de Jose.
+   demás de Jose. Con ella, mirar el panel web del estudio (`python prototipo/servidor.py` y `/panel`).
 
 ## Procesos abiertos
 

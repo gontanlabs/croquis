@@ -12,7 +12,12 @@ Una entrada por sesión, la más reciente arriba.
   la vez). 18 tests en `tests/test_panel.py`; capturas en `docs/capturas/panel-*.png` (con el piso inventado: el repo
   es público). CI en verde.
 - **Fuera, apuntado en el ROADMAP:** el cajetín editable de cada vivienda (punto 4 de la spec).
-- **Revisor:** en marcha sobre `git diff 094c46e..HEAD`.
+- **Revisor** (Opus) sobre `git diff 094c46e..HEAD`: ningún recorrido de ruta; 5 hallazgos menores, arreglados en
+  `b83005c`: la plantilla se lee entera a memoria (`estudio.abrir_dxf`; abierta mientras ezdxf la analizaba, una subida
+  nueva no podía sustituirla en Windows), un temporal por subida, un `estado.json` roto no tumba la lista, las opciones
+  con su `value` (el navegador recortaba espacios) y tests que de verdad prueban los recorridos, el tope de 413 y la
+  plantilla inflada (22 en `tests/test_panel.py`). Vuelto a probar en el navegador.
+- **Siguiente:** el cajetín editable de cada vivienda.
 
 ## 2026-12-31 (madrugada, 2) · PDF sin AutoCAD (fase 5)
 
