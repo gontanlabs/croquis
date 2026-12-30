@@ -30,7 +30,10 @@ def _dilatar(m: np.ndarray, r: int) -> np.ndarray:
 
 
 def solape(a: np.ndarray, b: np.ndarray, holgura: int = 2) -> tuple[float, float]:
-    """(parte de `a` cubierta por `b` dilatado, parte de `b` cubierta por `a` dilatado), de 0 a 1."""
+    """(parte de `a` cubierta por `b` dilatado, parte de `b` cubierta por `a` dilatado), de 0 a 1. Las dos imágenes,
+    del mismo papel: un píxel de diferencia por el redondeo del tamaño a puntos, no más."""
+    if abs(a.shape[0] - b.shape[0]) > 3 or abs(a.shape[1] - b.shape[1]) > 3:
+        raise ValueError(f'papeles distintos: {a.shape} y {b.shape} píxeles')
     h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
     a, b = a[:h, :w], b[:h, :w]
     da, db = _dilatar(a, holgura), _dilatar(b, holgura)

@@ -97,9 +97,9 @@ def leer_ctb(ruta):
         return tabla
 
 
-def _ruta_plumillas(doc, plumillas) -> Path | None:
-    """El `.ctb`: el que se pasa; si no, el de `~/.croquis/estudio.json` › `plumillas`; si no, el que nombra la
-    primera presentación que lo diga, buscado en la carpeta de la plantilla del estudio."""
+def _ruta_plumillas(lay, plumillas) -> Path | None:
+    """El `.ctb` de una lámina: el que se pasa; si no, el de `~/.croquis/estudio.json` › `plumillas`; si no, el que
+    nombra la propia presentación (como AutoCAD), buscado en la carpeta de la plantilla del estudio."""
     if plumillas:
         return Path(plumillas)                    # la que se pide: si no está, que falle
     try:
@@ -112,19 +112,31 @@ def _ruta_plumillas(doc, plumillas) -> Path | None:
         if ruta.exists():
             return ruta
         print(f'¡Ojo! No está el .ctb de la configuración ({ruta}).', file=sys.stderr)
-    if conf.get('plantilla'):
-        for lay in doc.layouts:
-            nombre = lay.dxf_layout.dxf.get('current_style_sheet', '')
-            if nombre.lower().endswith('.ctb'):
-                ruta = Path(conf['plantilla']).parent / nombre
-                if ruta.exists():
-                    return ruta
+    nombre = lay.dxf_layout.dxf.get('current_style_sheet', '')
+    if conf.get('plantilla') and nombre.lower().endswith('.ctb'):
+        ruta = Path(conf['plantilla']).parent / nombre
+        if ruta.exists():
+            return ruta
     return None
 
 
+def _escala_mm(lam: str, d) -> float:
+    """Milímetros de papel por unidad de la presentación, y aviso de lo que AutoCAD haría distinto y aquí no se
+    aplica: se imprime siempre la presentación entera, a su escala, desde el origen."""
+    if d.plot_type != 5:
+        print(f'¡Ojo! {lam}: el área de impresión no es «Presentación» (tipo {d.plot_type}); se imprime la '
+              'presentación entera.', file=sys.stderr)
+    if d.plot_layout_flags & 4:
+        print(f'¡Ojo! {lam}: «Centrar el trazado» no se aplica; se imprime desde el origen.', file=sys.stderr)
+    if d.get('standard_scale_type', 16) == 0:
+        print(f'¡Ojo! {lam}: «Ajustar al papel» no se aplica; se imprime a la escala guardada.', file=sys.stderr)
+    mm = d.scale_numerator / d.scale_denominator if d.scale_numerator and d.scale_denominator else 1.0
+    return mm * 25.4 if d.plot_paper_units == 0 else mm      # 0: pulgadas de papel por unidad
+
+
 def _marcos_de_ventana(lay) -> None:
-    """AutoCAD imprime el borde de cada ventana (salvo que su capa no se imprima o esté apagada); ezdxf no lo dibuja. Se añade a la
-    presentación como un rectángulo en la capa y el color de la ventana, solo en memoria: el DXF no se guarda."""
+    """AutoCAD imprime el borde de cada ventana (salvo que su capa no se imprima o esté apagada); ezdxf no lo dibuja.
+    Se añade a la presentación como un rectángulo en la capa y el color de la ventana, solo en memoria: el DXF no se guarda."""
     for vp in lay.query('VIEWPORT'):
         if vp.dxf.get('id', 0) == 1 or vp.dxf.width <= 0 or vp.dxf.height <= 0:
             continue                       # la ventana de la propia hoja, no se dibuja
@@ -141,7 +153,7 @@ def _marcos_de_ventana(lay) -> None:
 def _avisar_fuentes(doc) -> None:
     """Las fuentes SHX de los estilos de texto que no están en este equipo: ezdxf las cambia por la TTF más parecida."""
     from ezdxf.fonts import fonts
-    faltan = sorted({st.dxf.font for st in doc.styles if st.dxf.font.lower().endswith('.shx')
+    faltan = sorted({st.dxf.font for st in doc.styles if st.dxf.font and fonts.is_shx_font_name(st.dxf.font)
                      and not fonts.font_manager.has_font(st.dxf.font)})
     if faltan:
         print(f'¡Ojo! Fuentes SHX que no están en este equipo: {", ".join(faltan)}; se imprimen con la TTF más '
@@ -175,12 +187,8 @@ def _imprimir_ezdxf(dxf: Path, laminas, carpeta: Path, plumillas) -> list[Path]:
     from ezdxf.math import BoundingBox2d
 
     doc = ezdxf.readfile(dxf)
-    ruta_ctb = _ruta_plumillas(doc, plumillas)
-    if ruta_ctb is None:
-        print('¡Ojo! Sin plumillas del estudio (falta «plumillas» en la configuración): se imprime con el grosor y '
-              'el color de cada objeto.', file=sys.stderr)
-    tabla = leer_ctb(ruta_ctb) if ruta_ctb else None
     _avisar_fuentes(doc)
+    tablas = {}
     cfg = config.Configuration(background_policy=config.BackgroundPolicy.WHITE,
                                color_policy=config.ColorPolicy.COLOR,
                                lineweight_policy=config.LineweightPolicy.ABSOLUTE)
@@ -190,8 +198,14 @@ def _imprimir_ezdxf(dxf: Path, laminas, carpeta: Path, plumillas) -> list[Path]:
         d = lay.dxf_layout.dxf
         if d.plot_rotation:
             raise NotImplementedError(f'{lam}: hoja girada ({d.plot_rotation * 90}°), aún no se imprime sin AutoCAD')
-        # milímetros de papel por unidad de la presentación
-        mm = d.scale_numerator / d.scale_denominator if d.scale_denominator else 1.0
+        ruta_ctb = _ruta_plumillas(lay, plumillas)
+        if ruta_ctb is None:
+            print(f'¡Ojo! {lam}: sin plumillas del estudio (falta «plumillas» en la configuración); se imprime con el '
+                  'grosor y el color de cada objeto.', file=sys.stderr)
+        elif ruta_ctb not in tablas:
+            tablas[ruta_ctb] = leer_ctb(ruta_ctb)
+        tabla = tablas.get(ruta_ctb)
+        mm = _escala_mm(lam, d)
         ancho = d.paper_width - d.left_margin - d.right_margin
         alto = d.paper_height - d.bottom_margin - d.top_margin
         x0, y0 = -d.plot_origin_x_offset / mm, -d.plot_origin_y_offset / mm
