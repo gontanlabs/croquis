@@ -115,10 +115,11 @@ def importar(r, desplazar=(0.0, 0.0), correcciones=None, nube=None, ajuste=None,
     if nube is not None:
         informe_nube, extras = _con_nube(r, ang, paredes, nube)
     lista = _unir(list(paredes.values()))
-    if _enderezar(lista, giros if giros is not None else (ajuste or {}).get('giros') or {}):
+    quitadas = []                                        # las que no existen: ningún puente las vuelve a poner
+    if _enderezar(lista, giros if giros is not None else (ajuste or {}).get('giros') or {}, quitadas=quitadas):
         lista = _unir(lista)
     _cerrar(lista)
-    lista += _puentes(lista)
+    lista += _puentes(lista, evitar=quitadas)
     for i, p in enumerate(lista):
         p.indice = i
     if ajuste:
@@ -205,12 +206,12 @@ def torcida(p):
     return min(abs(d[0]), abs(d[1])) > 1e-6 * max(p.largo, 1e-9)
 
 
-def _enderezar(lista, giros, toca=0.15):
+def _enderezar(lista, giros, toca=0.15, quitadas=None):
     """Aplica lo que contestó el iPad de cada pared torcida (después de `_unir`: cada pared, entera). NO_HAY: se quita.
     RECTA: se pone a escuadra, en el eje más cercano. Si cada extremo llega al extremo de una pared paralela a ella (la
     pared torcida las une), las tres pasan a una sola recta (la media por largo de las dos; el láser la coloca después,
     con el salto entre las dos como duda del escaneo: `salto`) y el siguiente `_unir` las junta; si no, gira sobre el extremo que toca otra pared, o sobre su centro. Dice si ha
-    cambiado algo."""
+    cambiado algo; las que quita, en `quitadas` (para `_puentes`)."""
     cambiado = False
     for p in list(lista):
         resp = next((giros[i] for i in getattr(p, 'ids', []) if i in giros), None)
@@ -219,6 +220,8 @@ def _enderezar(lista, giros, toca=0.15):
         cambiado = True
         if resp == NO_HAY:
             lista.remove(p)
+            if quitadas is not None:
+                quitadas.append(p.linea())
             continue
         d = p.b - p.a
         k = 1 if abs(d[0]) >= abs(d[1]) else 0         # la coordenada fija: y si queda horizontal, x si vertical
@@ -396,8 +399,9 @@ def _cerrar(lista):
                 setattr(p, extremo, mejor[1])
 
 
-def _puentes(lista, maximo=0.6):
-    """Extremos sueltos (que no tocan otra pared) cerca de otro extremo suelto: se unen con un tramo nuevo."""
+def _puentes(lista, maximo=0.6, evitar=(), cerca=0.15):
+    """Extremos sueltos (que no tocan otra pared) cerca de otro extremo suelto: se unen con un tramo nuevo. No donde
+    había una pared que el iPad dijo que no existe (`evitar`: sus líneas)."""
     def suelto(e, p):
         return all(q is p or q.linea().distance(Point(*e)) > 0.03 for q in lista)
     sueltos = [(e, p) for p in lista for e in (p.a, p.b) if suelto(e, p)]
@@ -405,7 +409,8 @@ def _puentes(lista, maximo=0.6):
     for i, (e, p) in enumerate(sueltos):
         if i in usados:
             continue
-        cand = [(np.linalg.norm(e - f), j) for j, (f, q) in enumerate(sueltos) if j != i and j not in usados and q is not p]
+        cand = [(np.linalg.norm(e - f), j) for j, (f, q) in enumerate(sueltos) if j != i and j not in usados and q is not p
+                and not any(g.distance(Point(*e)) < cerca and g.distance(Point(*f)) < cerca for g in evitar)]
         if not cand:
             continue
         dist, j = min(cand)

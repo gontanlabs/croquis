@@ -62,13 +62,17 @@ def vista(datos: Path, ident: str):
     r = roomplan.leer(c / 'room.json')
     pl = roomplan.importar(r, giros=giros(hechas))           # con las paredes torcidas que ya ha contestado
     tareas = _tareas(pl, r)
+    ids = {t['id'] for t in tareas}
+    # Una pared contestada «Recta» o «No hay pared» ya no sale torcida ni pide su giro: cuenta igual, como hecha
+    giros_hechos = [k for k in hechas if k.startswith('giro:') and k not in ids]
     return {
         'id': ident, 'nombre': estado['nombre'],
         'estancias': {n: [list(map(lambda v: round(v, 3), q)) for q in e.exterior.coords] for n, e in pl.estancias.items()},
         'macizo': _poligonos(pl.macizo),
         'puertas': [[list(map(float, q)) for q in p['jambas']] for p in pl.puertas],
         'ventanas': [[list(map(float, q)) for q in v['dentro']] for v in pl.ventanas],
-        'tareas': [t for t in tareas if t['id'] not in hechas], 'total': len(tareas), 'hechas': len(hechas),
+        'tareas': [t for t in tareas if t['id'] not in hechas], 'total': len(ids) + len(giros_hechos),
+        'hechas': sum(k in ids for k in hechas) + len(giros_hechos),
     }
 
 
@@ -87,12 +91,13 @@ def _tareas(pl, r=None):
     # Primero, las paredes torcidas (el escaneo hace diagonales falsas): la respuesta cambia las luces que se piden
     con_hueco = {d.get('parentIdentifier') for k in ('doors', 'openings', 'windows') for d in (r or {}).get(k, [])}
     for p in pl.paredes:
-        if not roomplan.torcida(p) or len(p.ids) != 1:   # las de un solo tramo de RoomPlan (no los puentes)
+        ids = [i for i in p.ids if i]
+        if not roomplan.torcida(p) or not ids:           # las de RoomPlan (no los puentes, que no tienen id)
             continue
         m = Point(*((p.a + p.b) / 2))
         est = min(pl.estancias, key=lambda n: pl.estancias[n].distance(m)) if pl.estancias else None
-        opciones = [roomplan.DIAGONAL, roomplan.RECTA] + ([] if p.ids[0] in con_hueco else [roomplan.NO_HAY])
-        t.append({'id': f'giro:{p.ids[0]}', 'estancia': est, 'tipo': 'opcion', 'segmento': [list(p.a), list(p.b)],
+        opciones = [roomplan.DIAGONAL, roomplan.RECTA] + ([] if con_hueco & set(ids) else [roomplan.NO_HAY])
+        t.append({'id': f'giro:{ids[0]}', 'estancia': est, 'tipo': 'opcion', 'segmento': [list(p.a), list(p.b)],
                   'texto': f'Esta pared sale torcida en el escaneo ({p.largo:.2f} m). ¿Cómo es?'.replace('.', ',', 1),
                   'ayuda': 'Mírala: el escáner a veces tuerce una pared recta, sobre todo junto a una puerta.',
                   'opciones': opciones})

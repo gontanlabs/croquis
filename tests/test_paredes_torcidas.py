@@ -19,17 +19,17 @@ TRAMOS = {'tab-v': ((5.05, 0.0), (5.05, 2.0)), 'tab-torcido': ((5.05, 2.0), (5.2
           'tab-v2': ((5.20, 2.6), (5.20, 5.90))}
 
 
-def escaneo():
+def escaneo(tramos=TRAMOS):
     r = base.escaneo(errores=False)
     r['walls'] = [w for w in r['walls'] if w['identifier'] != 'tab-v']
-    for nombre, (a, b) in TRAMOS.items():
+    for nombre, (a, b) in tramos.items():
         a, b = np.array(a), np.array(b)
         u = (b - a) / np.linalg.norm(b - a)
         r['walls'].append({'identifier': nombre, 'parentIdentifier': None, 'category': {'wall': {}},
                            'dimensions': [float(np.linalg.norm(b - a)), base.ALTO, 0],
                            'transform': base._transform((a + b) / 2, u, base.ALTO / 2)})
     puerta = next(d for d in r['doors'] if d['identifier'] == 'puerta-1')
-    a, b = np.array(TRAMOS['tab-torcido'][0]), np.array(TRAMOS['tab-torcido'][1])
+    a, b = np.array(tramos['tab-torcido'][0]), np.array(tramos['tab-torcido'][1])
     u = (b - a) / np.linalg.norm(b - a)
     puerta.update({'parentIdentifier': 'tab-torcido', 'dimensions': [0.50, 2.03, 0],
                    'transform': base._transform((a + b) / 2, u, 1.015)})
@@ -109,3 +109,45 @@ def test_ipad_vista_aplica_la_respuesta_ya_dada(tmp_path):
     despues = ipad.vista(tmp_path, 'casa')
     assert not any(t['id'].startswith('giro:') for t in despues['tareas'])
     assert despues['hechas'] == 1
+
+
+def test_no_hay_pared_entre_dos_tramos_no_vuelve_como_puente():
+    # El tabique partido sin puerta, con los tramos a 43 cm (menos que el puente más largo): el tramo torcido une dos
+    # paralelas y, quitado, el puente no debe volver a ponerlo
+    r = escaneo({'tab-v': ((5.05, 0.0), (5.05, 2.0)), 'tab-torcido': ((5.05, 2.0), (5.20, 2.4)),
+                 'tab-v2': ((5.20, 2.4), (5.20, 5.90))})
+    r['doors'] = [d for d in r['doors'] if d['parentIdentifier'] != 'tab-torcido']
+    giro = next(x for x in ipad._tareas(roomplan.importar(r), r) if x['id'] == 'giro:tab-torcido')
+    assert roomplan.NO_HAY in giro['opciones']
+    sin = roomplan.importar(r, giros={'tab-torcido': roomplan.NO_HAY})
+    assert not _torcidas(sin)
+    assert not any(x['id'].startswith('giro:') for x in ipad._tareas(sin, r))
+
+
+def test_la_diagonal_de_dos_tramos_seguidos_tambien_se_pregunta():
+    r = base.escaneo(errores=False)
+    a = np.array((5.05, 1.0))
+    u = np.array((np.cos(np.radians(150)), np.sin(np.radians(150))))
+    for i, nombre in enumerate(('diag-1', 'diag-2')):
+        p, q = a + u * 0.6 * i, a + u * 0.6 * (i + 1)
+        r['walls'].append({'identifier': nombre, 'parentIdentifier': None, 'category': {'wall': {}},
+                           'dimensions': [0.6, base.ALTO, 0], 'transform': base._transform((p + q) / 2, u, base.ALTO / 2)})
+    pl = roomplan.importar(r)
+    tor = _torcidas(pl)
+    assert [sorted(p.ids) for p in tor] == [['diag-1', 'diag-2']]
+    assert [x['id'] for x in ipad._tareas(pl, r) if x['id'].startswith('giro:')] == ['giro:diag-1']
+    assert not _torcidas(roomplan.importar(r, giros={'diag-1': roomplan.RECTA}))
+
+
+def test_ipad_cuenta_el_giro_contestado_sin_pasarse(tmp_path):
+    import json
+    c = tmp_path / 'casa'
+    c.mkdir()
+    (c / 'room.json').write_text(json.dumps(escaneo()), encoding='utf-8')
+    (c / 'estado.json').write_text(json.dumps({'nombre': 'casa', 'respuestas': {}}), encoding='utf-8')
+    antes = ipad.vista(tmp_path, 'casa')
+    res = {t['id']: (roomplan.RECTA if t['id'].startswith('giro:') else 'No' if t['tipo'] == 'opcion' else 1.0)
+           for t in antes['tareas']}
+    (c / 'estado.json').write_text(json.dumps({'nombre': 'casa', 'respuestas': res}), encoding='utf-8')
+    despues = ipad.vista(tmp_path, 'casa')
+    assert despues['hechas'] <= despues['total']
