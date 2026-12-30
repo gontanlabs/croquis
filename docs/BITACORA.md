@@ -16,8 +16,8 @@ Una entrada por sesión, la más reciente arriba.
   banco no estaban en el sobremesa: bajando otra vez las once casas.
 - **cro 3, hecho:** el «Por decidir» técnico, decidido (números internos, secciones, tecnología, identificador); de
   Jose solo queda qué precisión se promete, que se le sube con la cifra del banco (lo junta lab).
-- **cro 4, hecho en parte:** esta entrada; `CLAUDE.md` con la ruta del buzón en lab y una sección «Trampas». Falta el
-  `docs/ARRANQUE.md` retroactivo, que aprueba el jefe del equipo.
+- **cro 4, hecho en parte:** esta entrada; `CLAUDE.md` con la ruta del buzón en lab y una sección «Trampas». `docs/ARRANQUE.md`
+  retroactivo, aprobado por el jefe del equipo (añadió la prueba de si compensa al estudio).
 - **cro 5 y tarea `0a6a0fc6`:** el cuadro de superficies estaba hecho en la copia del autónomo y solo fallaba el
   criterio («… y python scripts/comprobar.py», con la «y» como argumento). Traído a `main` (`17ff3df`) con el test y
   `comprobar.py` en verde. El criterio es del motor: se le dice a lab.

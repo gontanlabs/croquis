@@ -1,6 +1,10 @@
 # Arranque de Croquis (retroactivo, 30-12)
 
-**Aprobado por:** _sin aprobar_ (lo revisa el jefe del equipo, skill `equipo` › «Revisar un arranque»)
+**Aprobado por:** jefe del equipo, 2026-12-30, «cumple los seis puntos; añadida la prueba de si compensa al estudio, que faltaba».
+
+_Leído: ficha, estante (Organizar el trabajo; Dar forma y apostar), aprendido; consultas: `preguntar` «criterio de
+aceptación y primera prueba barata» (Lean Startup, pág. 173; PMBOK, 5.5.2.1), cita comprobada. Hecho por: Claude con el
+método del jefe del equipo._
 
 Croquis nació el 21-11, antes de la plantilla. Esta página no cambia nada de lo decidido: lo junta en un sitio (auditoría
 de lab del 30-12, cro 4 y P6). Las decisiones, con la frase de Jose, siguen en `docs/DECISIONES.md`.
@@ -53,3 +57,7 @@ otra app y medidas tecleadas) → app propia → panel web → piloto en VLANC �
 Que el escaneo dé la cara real de cada pared (paso 3): el 22-11 salía entre el 33 y el 78 % a 2 cm. La prueba que va a
 por ello es el banco con las once casas y las mejoras conectadas (sesgo y reflejos, 30-12). Si no llega, se dice antes
 de seguir, y las cotas las da el láser (2 medidas por estancia, viable el 24-11).
+
+Lo segundo menos seguro: que compense al estudio frente a medir con cinta y láser como hoy (la «hipótesis del valor»
+de *El método Lean Startup*, pág. 173). Su prueba barata, los tiempos de un levantamiento real de Jose con y sin
+Croquis («Pendiente de Jose», confirmación en su casa).
