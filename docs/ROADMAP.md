@@ -103,8 +103,9 @@ alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF
 revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`).
 
 **Siguiente:**
-1. ⏳ **Cajetín editable** de cada vivienda (promotor, referencia, dirección) antes de sacar los planos, en
-   `estado.json`: el punto 4 de la spec del panel, que quedó fuera.
+1. 🔄 **Cajetín editable** de cada vivienda (punto 4 de la spec del panel): hecho en `c62a52b`; falta el revisor.
+2. ⏳ Después, la fase 6 (probarlo en VLANC y preparar la venta) pide a Jose; lo siguiente sin él lo elige el chat
+   con el jefe al cerrar el cajetín.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

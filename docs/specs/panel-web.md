@@ -69,7 +69,7 @@ Una página nueva del servidor que ya hay (`prototipo/servidor.py`, `/panel`), c
 
 ## Terminado cuando
 
-Fuera, apuntado en el ROADMAP: el cajetín editable (punto 4). El zip con todo sí se hizo.
+El cajetín editable (punto 4) se hizo después, en `c62a52b`. El zip con todo también.
 
 
 - [x] `python scripts/comprobar.py` en verde y la CI en verde (`ec7ee2e`, `b83005c`).

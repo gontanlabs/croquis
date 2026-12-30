@@ -17,7 +17,14 @@ Una entrada por sesión, la más reciente arriba.
   nueva no podía sustituirla en Windows), un temporal por subida, un `estado.json` roto no tumba la lista, las opciones
   con su `value` (el navegador recortaba espacios) y tests que de verdad prueban los recorridos, el tope de 413 y la
   plantilla inflada (22 en `tests/test_panel.py`). Vuelto a probar en el navegador.
-- **Siguiente:** el cajetín editable de cada vivienda.
+- **CI en rojo** con `9d4fdfd` (aviso del buzón `20261231-001706-a41f53`): en Linux (LF) la plantilla inflada no
+  llegaba a cuatro trozos de 256 KiB; la prueba usa ahora trozos de 128 KiB (`c62a52b`).
+- **Cajetín editable** (inicio `9d4fdfd`, `c62a52b`): promotor, referencia y dirección en la ficha de la vivienda, en
+  su `estado.json` (al cambiarlos y al sacar los planos, `/api/cajetin`), y en el cajetín de cada lámina; sin tocar,
+  la dirección es el nombre. Toda lectura y escritura de `estado.json`, con el cerrojo de `ipad` (el test de medidas
+  y cajetín a la vez lo pilló: el iPad leía a medias lo que otro hilo reescribía). Probado en el navegador con el
+  piso inventado: se guarda, se queda al recargar y sale en el DXF. 25 tests en `tests/test_panel.py`.
+- **Revisor** del cajetín: en marcha sobre `git diff 9d4fdfd..HEAD`.
 
 ## 2026-12-31 (madrugada, 2) · PDF sin AutoCAD (fase 5)
 
