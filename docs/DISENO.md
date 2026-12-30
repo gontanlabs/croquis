@@ -81,8 +81,8 @@ En cada pared de cada estancia, sin nada particular de una casa:
   2 cm de precisión y 4 cm de exactitud, según los estudios de `INVESTIGACION-CAPTURA.md`.
 - **Paso 3, huecos y pilares de 20 cm o más de ancho y 4 cm o más de fondo:** se encuentra el 95 %, con un 5 % o menos
   de falsos.
-- **Paso 4:** planta final a ±5 mm en las cotas que se acotan, con el menor número de medidas. Se cuenta cuántas pide
-  por estancia.
+- **Paso 4:** planta final a ±5 mm en cada estancia, sus puertas y grosores, y la casa entera con un margen de ±1 cm
+  (C-015; matiza C-004), con el menor número de medidas. Se cuenta cuántas pide por estancia.
 
 ## Resultados del banco (2026-11-21, primera tanda)
 

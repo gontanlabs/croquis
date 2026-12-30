@@ -1,7 +1,7 @@
 """Prueba de vivienda completa con un piso inventado (seis estancias, puertas, ventanas, alturas).
 
 Se «mide» con el protocolo de campo (paredes, una diagonal por estancia, jambas de puertas y ventanas, grosores con
-cinta, alturas) y Croquis pide lo que falte hasta que toda la casa cumple ±5 mm. Escribe los datos en el mismo formato
+cinta, alturas) y Croquis pide lo que falte hasta que cada estancia, sus puertas y grosores cumplen ±5 mm y la casa entera ±1 cm. Escribe los datos en el mismo formato
 que un levantamiento real (`salida/vivienda.json`) para dibujar las láminas.
 
     python prueba_vivienda.py
@@ -152,7 +152,7 @@ def ejecutar(salida=print, escribir=True):
     viv.ajustar()
     Rp = jambas_reales(R, datos)
     pasos = 0
-    salida('\n2. Croquis pide lo que falta (primero cada estancia a ±5 mm; después, lo que mejore la casa):')
+    salida('\n2. Croquis pide lo que falta (cada estancia, puertas y grosores a ±5 mm; la casa entera, a ±1 cm):')
     while True:
         res = viv.resumen()
         sig = viv.siguiente()
