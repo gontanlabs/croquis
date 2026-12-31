@@ -98,3 +98,98 @@ def test_las_laminas_no_pisan_el_rotulo_de_la_plantilla_y_lo_rotulan(tmp_path):
     modelo = [t.plain_text() for t in msp.query('MTEXT')]
     assert secciones[0]['titulo'] not in modelo           # con una sola vista, su título es el rótulo
     assert alzados[0]['titulo'] in modelo                 # sin rótulo en la plantilla, el suyo debajo
+
+
+def _vista_en_modelo(v):
+    """(x0, y0, x1, y1) del modelo que enseña la ventana `v`."""
+    k = v.dxf.view_height / v.dxf.height
+    t, c = v.dxf.view_target_point, v.dxf.view_center_point
+    cx, cy = t[0] + c[0], t[1] + c[1]
+    w, h = v.dxf.width * k / 2, v.dxf.view_height / 2
+    return cx - w, cy - h, cx + w, cy + h
+
+
+@pytest.mark.parametrize('y_raya', [16.5, 27.0])      # a media altura y arriba del todo
+def test_ninguna_lamina_ensena_lo_de_otra(tmp_path, y_raya):
+    """Con ventanas altas y la raya del rótulo en medio o arriba, lo que enseña cada lámina no entra en lo que
+    enseña otra (la de secciones no se ve en la de alzados, ni los alzados en la de la planta)."""
+    conf = crear(tmp_path / 'plantilla.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    for clave, nombre in conf['laminas'].items():
+        lay = doc.layouts.get(nombre)
+        v = max((x for x in lay.query('VIEWPORT') if x.dxf.width < 40), key=lambda x: x.dxf.width * x.dxf.height)
+        v.dxf.center, v.dxf.height, v.dxf.view_height = (21, 16.5), 26, 13        # 26 cm de alto
+        if clave in ('seccion', 'alzado'):
+            lay.add_line((3.5, y_raya), (25.0, y_raya))
+    doc.saveas(conf['plantilla'])
+    r = base.escaneo()
+    aj = fase1.ajustar(r, base.respuestas())
+    pl = roomplan.importar(r, ajuste=aj)
+    secciones, alzados = vistas.elegir(pl)
+    hojas = []
+    dxf = planos.laminas(None, tmp_path / 'ea.dxf', {}, secciones, alzados, conf=conf, hojas=hojas,
+                         crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+    out = ezdxf.readfile(dxf)
+    cajas = {}
+    for nombre in hojas:
+        lay = out.layouts.get(nombre)
+        v = max((x for x in lay.query('VIEWPORT') if x.dxf.width < 40), key=lambda x: x.dxf.width * x.dxf.height)
+        cajas[nombre] = _vista_en_modelo(v)
+    gemelas = {conf['laminas']['distribucion'], conf['laminas']['cotas']}    # enseñan la misma planta
+    nombres = list(cajas)
+    for i, a in enumerate(nombres):
+        for b in nombres[i + 1:]:
+            if {a, b} == gemelas:
+                continue
+            (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = cajas[a], cajas[b]
+            assert ax1 <= bx0 or bx1 <= ax0 or ay1 <= by0 or by1 <= ay0, (a, b, cajas[a], cajas[b])
+
+
+def test_la_copia_de_una_lamina_no_copia_la_ventana_de_la_hoja(tmp_path):
+    """Como en una plantilla guardada por AutoCAD, las ventanas de las láminas no activas van con `id` 0: la copia
+    («… (2)») lleva su hoja y la ventana del dibujo, no la hoja de la original como si fuera una ventana más."""
+    conf = crear(tmp_path / 'plantilla.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    for nombre in conf['laminas'].values():
+        for v in doc.layouts.get(nombre).query('VIEWPORT'):
+            v.dxf.id, v.dxf.status = 0, 0
+    doc.saveas(conf['plantilla'])
+    doc = ezdxf.readfile(conf['plantilla'])
+    lay = doc.layouts.get(conf['laminas']['alzado'])
+    assert [v.dxf.id for v in lay.query('VIEWPORT')] == [0, 0]          # ezdxf la guarda tal cual
+    copia = planos._copiar_presentacion(doc, conf['laminas']['alzado'], 'Copia')
+    vps = list(copia.query('VIEWPORT'))
+    assert len(vps) == 2, [(v.dxf.id, v.dxf.width, v.dxf.height) for v in vps]
+
+
+def test_el_plano_de_situacion_marca_las_vistas_de_la_lamina(tmp_path):
+    """La plantilla trae en las láminas de alzados y secciones una planta pequeña de situación (otra ventana) con una
+    marca de ejemplo en el papel. Se quita y se dibuja, con su estilo, una por cada vista de la lámina, con los ganchos
+    hacia donde se mira."""
+    conf = crear(tmp_path / 'plantilla.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    doc.layers.add('Marcas', color=1)
+    for clave in ('alzado', 'seccion'):
+        lay = doc.layouts.get(conf['laminas'][clave])
+        lay.add_viewport(center=(5, 3), size=(6, 4), view_center_point=(0, 0), view_height=14)   # a 1/350
+        lay.add_lwpolyline([(3.0, 1.2), (3.1, 1.2), (3.1, 4.8), (3.0, 4.8)],
+                           dxfattribs={'layer': 'Marcas', 'color': 14, 'const_width': 0.025})
+    doc.saveas(conf['plantilla'])
+    r = base.escaneo()
+    aj = fase1.ajustar(r, base.respuestas())
+    pl = roomplan.importar(r, ajuste=aj)
+    secciones, alzados = vistas.elegir(pl)
+    dxf = planos.laminas(None, tmp_path / 'ea.dxf', {}, secciones, alzados, conf=conf,
+                         crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+    out = ezdxf.readfile(dxf)
+    for clave, n in (('alzado', len(alzados)), ('seccion', len(secciones))):
+        lay = out.layouts.get(conf['laminas'][clave])
+        marcas = list(lay.query('LWPOLYLINE[layer=="Marcas"]'))
+        assert len(marcas) == n, (clave, len(marcas))
+        for m in marcas:
+            assert m.dxf.color == 14 and m.dxf.const_width == pytest.approx(0.025)
+            pts = [p[:2] for p in m.get_points('xy')]
+            assert len(pts) == 4 and pts[0] != (3.0, 1.2)                           # no es la de ejemplo
+            assert all(2.0 - 1e-6 <= x <= 8.0 + 1e-6 and 1.0 - 1e-6 <= y <= 5.0 + 1e-6 for x, y in pts)
+            gancho = abs(pts[0][0] - pts[1][0]) + abs(pts[0][1] - pts[1][1])
+            assert gancho == pytest.approx(0.1, abs=1e-6)

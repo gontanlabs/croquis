@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 
 import ezdxf
+from ezdxf import bbox
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon, box
@@ -932,6 +933,79 @@ def _titulos_bajo_rayas(lay, rayas):
     return out
 
 
+def _ventanas_situacion(lay, principal, centro) -> list:
+    """Ventanas de situación de la lámina: las que no son la de la hoja ni la del dibujo y enseñan `centro` (el de la
+    planta) del modelo."""
+    vps = list(lay.query('VIEWPORT'))
+    hoja = next((v for v in vps if v.dxf.get('id', 0) == 1), vps[0] if vps else None)
+    out = []
+    for v in vps:
+        if v is hoja or v is principal or v.dxf.width <= 0 or v.dxf.height <= 0:
+            continue
+        k = v.dxf.view_height / v.dxf.height
+        vx, vy = _centro(v)
+        if abs(centro[0] - vx) <= v.dxf.width * k / 2 and abs(centro[1] - vy) <= v.dxf.view_height / 2:
+            out.append(v)
+    return out
+
+
+def _marcas_situacion(doc, lay, principal, centro, marcas) -> None:
+    """En la planta pequeña de situación de la lámina, quita la marca de ejemplo de la plantilla (las líneas del papel
+    que se imprimen encima de esa ventana) y dibuja, con su capa y su estilo, las de `marcas`: [(p0, p1, hacia, aparte)]
+    del modelo, una línea de p0 a p1 con un gancho de 1 mm en cada punta hacia donde se mira. Con `aparte` (cm del
+    papel), la línea se separa eso en sentido contrario y se acorta 1 mm por punta: la de un alzado, dentro de la
+    estancia, sin confundirse con su pared ni con las de los lados."""
+    for v in _ventanas_situacion(lay, principal, centro):
+        cx, cy, w, h = v.dxf.center[0], v.dxf.center[1], v.dxf.width, v.dxf.height
+        dentro = []
+        for e in lay.query('LINE LWPOLYLINE POLYLINE'):
+            caja = bbox.extents([e])
+            if caja.has_data and _se_imprime(doc, e):
+                mx, my = (caja.extmin.x + caja.extmax.x) / 2, (caja.extmin.y + caja.extmax.y) / 2
+                if abs(mx - cx) <= w / 2 and abs(my - cy) <= h / 2:
+                    dentro.append(e)
+        estilo = {'layer': '0', 'color': 1}
+        if dentro:
+            e = dentro[0]
+            estilo = {a: e.dxf.get(a) for a in ('layer', 'color', 'linetype', 'lineweight', 'true_color')
+                      if e.dxf.hasattr(a)}
+            if e.dxftype() == 'LWPOLYLINE' and e.dxf.hasattr('const_width'):
+                estilo['const_width'] = e.dxf.const_width
+        for e in dentro:
+            lay.delete_entity(e)
+        k = v.dxf.view_height / h
+        vx, vy = _centro(v)
+        giro = np.radians(v.dxf.get('view_twist_angle', 0.0))
+        R = np.array([[np.cos(giro), np.sin(giro)], [-np.sin(giro), np.cos(giro)]])   # del modelo al papel
+
+        def papel(q, vx=vx, vy=vy, k=k, R=R, cx=cx, cy=cy):
+            return R @ ((np.array(q[:2], float) - (vx, vy)) / k) + (cx, cy)
+
+        caja = box(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        for p0, p1, hacia, aparte in marcas:
+            g = R @ np.array(hacia[:2], float)
+            g = g / np.linalg.norm(g)
+            a, b = papel(p0) - aparte * g, papel(p1) - aparte * g
+            if aparte and np.linalg.norm(b - a) > 0.4:
+                u = (b - a) / np.linalg.norm(b - a)
+                a, b = a + 0.1 * u, b - 0.1 * u
+            tramo = LineString([tuple(a), tuple(b)]).intersection(caja)
+            if tramo.is_empty or tramo.length < 1e-6:
+                continue
+            a, b = (np.array(c) for c in (tramo.coords[0], tramo.coords[-1]))
+            g = 0.1 * g
+            lay.add_lwpolyline([tuple(a + g), tuple(a), tuple(b), tuple(b + g)], dxfattribs=estilo)
+
+
+def _marca_de_vista(pl, clave, vista):
+    """(p0, p1, hacia, aparte) de una sección (su línea y hacia donde mira) o de un alzado (su pared, mirándola desde
+    2 mm dentro de la estancia)."""
+    if clave == 'seccion':
+        return vista['linea'][0], vista['linea'][1], vista['mirando'], 0.0
+    a, b = (np.array(pl.p[n] if isinstance(n, str) else n, float) for n in vista['pared'])
+    return a, b, _hacia_fuera(pl.estancias[vista['estancia']], a, b), 0.2
+
+
 def _rotulo(lay, conf, clave, texto, rayas=()):
     """Cambia el rótulo de la plantilla (p. ej. «ALZADO NORTE») por el de la lámina: el de `conf['rotulos']`, o si
     no lo hay, el título que la plantilla tenga bajo una raya de rótulo."""
@@ -963,7 +1037,8 @@ def _cajetin(lay, conf, valores):
 
 def _copiar_presentacion(doc, nombre, nuevo):
     """Copia la presentación `nombre` (configuración de impresión, ventanas, rótulos y cajetín) como `nuevo`. Antes
-    que nada, la ventana de la hoja: AutoCAD toma la primera ventana de una presentación por la del papel."""
+    que nada, la ventana de la hoja: AutoCAD toma la primera ventana de una presentación por la del papel. La de la
+    original no se copia: es la de `id` 1 o, en una lámina no activa (todas con `id` 0), la primera."""
     src = doc.layouts.get(nombre)
     lay = doc.layouts.new(nuevo)
     no = {'handle', 'owner', 'name', 'block_record_handle', 'taborder'}
@@ -971,8 +1046,10 @@ def _copiar_presentacion(doc, nombre, nuevo):
         if k not in no:
             lay.dxf_layout.dxf.set(k, v)
     lay.reset_main_viewport()
+    vps = list(src.query('VIEWPORT'))
+    hoja = next((v for v in vps if v.dxf.get('id', 0) == 1), vps[0] if vps else None)
     for e in src:
-        if not (e.dxftype() == 'VIEWPORT' and e.dxf.id == 1):
+        if e is not hoja:
             lay.add_entity(e.copy())
     return lay
 
@@ -1031,23 +1108,28 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
     pts = np.array([c for e in pl.estancias.values() for c in e.exterior.coords])
     x1, y1 = pts.max(0)
     rellenar_cuadro(msp, conf, pl.estancias, origen=(x1 + 1.0, y1))
-    nombres = []
+    nombres, vista_abajo = [], cy
     for nom in ('distribucion', 'cotas'):
         lay, v = _ventana_principal(doc, L[nom])
         _encuadrar(v, (cx, cy))
         _desplazar_a_banda(v, _banda_libre(v, _rayas_rotulo(doc, lay, v)))   # por encima de «PLANTA»
+        vista_abajo = min(vista_abajo, _centro(v)[1] - v.dxf.view_height / 2)
         _cajetin(lay, conf, cajetin)
         nombres.append(L[nom])
 
     capas_dibujo = list(conf['capas'].values()) + list(conf['capas_alzado'].values())
     alto_planta = max(vp_planta.dxf.height * 0.5, 2 * (cy - pts.min(0)[1]))
-    arriba = cy - alto_planta / 2 - 4.0                    # las zonas de secciones y alzados, por debajo de la planta
+    # Las zonas de alzados y secciones, por debajo de la planta y de todo lo que enseñan sus láminas. Cada lámina
+    # enseña su ventana entera, no solo la franja donde van las vistas: su zona ocupa todo ese alto.
+    arriba = min(cy - alto_planta / 2 - 4.0, vista_abajo - 1.0)
     plural = {'seccion': 'Secciones', 'alzado': 'Alzados interiores'}
     for clave, vistas_ in (('alzado', alzados), ('seccion', secciones)):
         lay0, v0 = _ventana_principal(doc, L[clave])
         rayas = _rayas_rotulo(doc, lay0, v0)               # el rótulo de la plantilla («SECCIÓN A-A'» y su raya)
         banda = _banda_libre(v0, rayas)                    # las vistas, en la franja que no lo pisa
         W, H = v0.dxf.width * 0.5, (banda[1] - banda[0]) * 0.5   # lo que se ve a 1/50 (papel en cm, modelo en m)
+        alto_vista = v0.dxf.height * 0.5                   # lo que enseña la ventana entera
+        encima = (v0.dxf.center[1] + v0.dxf.height / 2 - banda[1]) * 0.5   # de ella, por encima de la franja
         margen = 1.0                                       # arriba, por el rótulo de la lámina
         if clave == 'seccion':
             cajas = [caja_seccion(pl, s['linea'], s['mirando']) for s in vistas_]
@@ -1061,7 +1143,7 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
         lays = [L[clave]] + [_copiar_presentacion(doc, L[clave], f'{L[clave]} ({k + 1})').name
                              for k in range(1, len(reparto))]
         for k, (hoja, nombre) in enumerate(zip(reparto, lays)):
-            zx0, zy1 = cx - W / 2 + k * (W + 5.0), arriba            # esquina de arriba a la izquierda de su zona
+            zx0, zy1 = cx - W / 2 + k * (W + 5.0), arriba - encima   # esquina de arriba a la izquierda de su zona
             ancho_filas = {}
             for i, x, y in hoja:
                 ancho_filas[y] = x + tam[i][0]
@@ -1080,14 +1162,14 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
                     _texto(msp, conf, vista.get('titulo', ''), (base[0] + (t0 + t1) / 2, base[1] + z0 + 0.2),
                            alto=conf['altura_texto'] * 2)
             lay, v = _ventana_principal(doc, nombre)
-            _encuadrar(v, (zx0 + W / 2, zy1 - H / 2))
-            _desplazar_a_banda(v, banda)
+            _encuadrar(v, (zx0 + W / 2, arriba - alto_vista / 2))    # la zona cae justo en la franja
             _descongelar(v, capas_dibujo)
             titulos = [vistas_[i].get('titulo', '') for i, _, _ in hoja]
             rotulo = titulos[0] if len(titulos) == 1 else plural[clave]
             _rotulo(lay, conf, clave, rotulo, rayas)
+            _marcas_situacion(doc, lay, v, (cx, cy), [_marca_de_vista(pl, clave, vistas_[i]) for i, _, _ in hoja])
             _cajetin(lay, conf, {**cajetin, 'subtitulo': rotulo})
-        arriba -= H + 5.0
+        arriba -= alto_vista + 5.0
         nombres += lays
     if hojas is not None:
         hojas.extend(nombres)
