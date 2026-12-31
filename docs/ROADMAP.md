@@ -76,7 +76,8 @@ Técnico, decidido por el chat (30-12, «Claude, ingeniero jefe»):
   las paredes; huecos y pilares, el 95 %). Son el listón interno de cada paso; Jose aprobó el método (C-013).
 - ✅ **Cuadro de superficies:** Croquis lo rellena con las áreas reales de cada estancia (`prototipo/cuadro.py`,
   `planos.rellenar_cuadro`) si el estudio pone `cuadro.capa` en su configuración (tarea `0a6a0fc6` del autónomo,
-  traída a `main` el 30-12). Falta probarlo con la plantilla real, que vive fuera del repo y no está en el sobremesa.
+  traída a `main` el 30-12); si la plantilla lo trae como tabla de AutoCAD, en la tabla (`cuadro_tabla.py`, 31-12,
+  probado con la plantilla real).
 - ✅ **Secciones y alzados** (C-007, «las suficientes»): elegidos solos desde el 30-12 (`prototipo/vistas.py`): una
   sección longitudinal y una transversal, más las que hagan falta para cortar cada estancia, un alzado de la cocina y
   de cada baño, alzados hasta que toda altura (estancia, puerta, ventana) salga acotada y, si algo no sale en ninguna
@@ -101,16 +102,13 @@ del sobremesa. ✅ Cotas y nombres que no se pisan (`9a5e349`, revisor y arreglo
 pregunta si van en diagonal, rectas o no existen (`10328d3`, revisor y arreglos `8bf4006`). ✅ Secciones y
 alzados elegidos solos (C-007, `7baa76d`, revisor y arreglos `2c19a62`). ✅ PDF sin AutoCAD (`3b16f73`,
 revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, revisor y arreglos `b83005c`); su cajetín editable (`c62a52b`, revisor y arreglos `420aaac`). ✅ Panel en la red del estudio, con llave
-(`docs/specs/panel-en-red.md`, `f8f2b1b`, revisor y arreglos en el commit siguiente).
+(`docs/specs/panel-en-red.md`, `f8f2b1b`, revisor y arreglos en el commit siguiente). ✅ Plantilla real del estudio
+(`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo; DXF y configuración de prueba en
+`%TEMP%/plantilla-real/`): PDF sin AutoCAD (`fb32ccd`), cuadro de superficies en su tabla (`cfd640f`), rótulos
+(`a68d097`), plano de situación con las vistas dibujadas (`277c521`); revisor y arreglos `277c521` y `493c61e`.
 
 **Siguiente:**
-1. 🔄 **Plantilla real del estudio** (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo; su DXF y la
-   configuración de prueba en `%TEMP%/plantilla-real/`, bitácora del 31-12): ✅ revisión de nombres y planos;
-   ✅ PDF sin AutoCAD (`fb32ccd`); ✅ cuadro de superficies en su tabla de AutoCAD (`cfd640f`); ✅ el dibujo ya no
-   pisa el rótulo de la lámina (`a68d097`). Falta: el `revisor` sobre `git diff ee519bb..HEAD`, comprobar la CI y
-   mirar el plano de situación pequeño de EA.03/EA.04 (trae las marcas rojas de ejemplo de la plantilla, que no
-   corresponden a las vistas dibujadas).
-2. ⏳ Después, con el jefe: la fase 6 (probarlo en VLANC) y la 2 (app propia) piden a Jose.
+1. ⏳ Con el jefe: la fase 6 (probarlo en VLANC) y la 2 (app propia) piden a Jose.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.

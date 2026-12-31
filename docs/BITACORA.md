@@ -2,6 +2,27 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana, 4) · Revisión de la plantilla real y plano de situación
+
+- **Inicio:** `c208629`. Lo eligió el chat (lo que faltaba del punto 1 del ROADMAP; sin preguntar nada a Jose).
+- **CI:** en verde en `c208629`.
+- **Revisor sobre `ee519bb..c208629`**, tres hallazgos; arreglados dos (`277c521`): (1) al copiar una lámina
+  («… (2)»), si sus ventanas venían con `id` 0 (láminas no activas guardadas por AutoCAD) se copiaba también la hoja
+  de la original como una ventana más; (2) cada lámina de alzados o secciones enseña su ventana entera, no solo la
+  franja libre del rótulo: con ventanas de 26 cm y la raya a media altura, la de alzados enseñaba 1,65 m de las
+  secciones. Las zonas ocupan ahora todo lo que enseña su ventana. El tercero (la bitácora nombra capas y láminas de
+  la plantilla) no se aplica: es la plantilla del propio estudio, descrita en `docs/PLANTILLA.md` desde el 21-11, no
+  datos de sus clientes.
+- **Plano de situación** (`277c521`, revisor y arreglos `493c61e`): en EA.03 y EA.04 la plantilla trae una planta
+  pequeña (otra ventana, a ~1/350) con una marca roja de ejemplo en el papel. Se quita y se dibuja con su estilo una
+  por cada vista de la lámina: la línea de cada sección con sus ganchos hacia donde mira; la de cada alzado, 2 mm dentro
+  de la estancia, mirando a su pared. Solo se quitan rayas abiertas, finas y largas (no un recuadro ni el norte); las
+  ventanas giradas se dejan.
+- **Comprobado:** las láminas con la plantilla real, mirando los PNG; EA.03 y EA.04 frente a AutoCAD 2026: 98,7 % y
+  99,7 % de coincidencia.
+- **Sin arreglar, sin caso hoy:** si la marca de ejemplo de una plantilla lleva letras (TEXT) o es un bloque, se
+  quedarían; la de la plantilla real es solo una polilínea.
+
 ## 2026-12-31 (mañana, 3) · Cuadro de superficies y rótulos con la plantilla real
 
 - **Inicio:** `cd5bc95`. Lo eligió el chat (seguía en el ROADMAP; sin agentes).
