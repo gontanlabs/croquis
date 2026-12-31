@@ -39,7 +39,9 @@ CAMPOS = [
     ('cajetin.campos.direccion', 'atributo', 'Cajetín: dirección'),
     ('cajetin.campos.referencia', 'atributo', 'Cajetín: referencia'),
     ('cajetin.campos.subtitulo', 'atributo', 'Cajetín: subtítulo'),
+    ('cajetin.campos.numero', 'atributo', 'Cajetín: número de lámina (si hay varias de alzados o secciones)'),
 ]
+OPCIONALES = {'cajetin.campos.numero'}      # sin elegir no es una falta
 NUMEROS = [('grosor_muro_desde', 'Muro desde (m de grosor; lo más fino es tabique)'),
            ('separacion_cota', 'Separación de la cota a la pared (m)'), ('altura_texto', 'Altura del texto (m)')]
 TIPOS = {'capa': 'La capa', 'estilo_cota': 'El estilo de cota', 'estilo_texto': 'El estilo de texto',
@@ -132,7 +134,7 @@ def revisar(conf: dict, inv: dict) -> list[dict]:
     for clave, tipo, que in CAMPOS:
         valor = _get(conf, clave)
         opciones = inv['atributos'].get(bloque, []) if tipo == 'atributo' else inv[tipo]
-        if valor in opciones:
+        if valor in opciones or (not valor and clave in OPCIONALES):
             continue
         donde = f'en el bloque «{bloque}»' if tipo == 'atributo' else 'en la plantilla'
         texto = (f'{que}: sin elegir' if not valor else f'{TIPOS[tipo]} «{valor}» no está {donde}')

@@ -26,6 +26,7 @@ from estudio import _punto_libre, abrir_dxf, leer_config
 from vivienda import Vivienda
 
 COTA_MINIMA = 0.30          # paredes más cortas no llevan cota (se leen en las vecinas)
+TRAMO_MINIMO = 0.05         # en alzados, un tramo más corto (una puerta a 1 cm de la esquina) es ruido del escaneo
 CUMPLE = 0.005              # m: margen (95 %) de una cota que se da por buena (C-015)
 
 
@@ -236,6 +237,20 @@ def _paredes_iguales(c1, c2):
     a2, b2 = sorted(float(np.dot(np.asarray(p) - c1['a'], c1['u'])) for p in (c2['a'], c2['b']))
     solape = min(b1, b2) - max(a1, a2)
     return solape >= 0.5 * min(c1['largo'], c2['largo'])
+
+
+def _tramos(cortes, total, minimo=TRAMO_MINIMO):
+    """Los puntos de una cadena de cotas desde 0, con `total`: sin tramos de menos de `minimo`, que no se leen y son ruido.
+
+    Un corte pegado a 0 o a `total` se quita (los extremos se quedan); de dos cortes pegados, el segundo. Un corte que
+    pasa de `total` (un dintel por encima del techo medido) se queda.
+    """
+    fijos = (0.0, float(total))
+    puntos = list(fijos)
+    for c in sorted(float(c) for c in cortes):
+        if all(abs(c - p) >= minimo for p in puntos):
+            puntos.append(c)
+    return sorted(puntos)
 
 
 def _escrito(largo, dec=2, sin_ceros=True):
@@ -824,7 +839,7 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
         msp.add_lwpolyline([P(q0, z0), P(q1, z0), P(q1, z1), P(q0, z1)], close=True,
                            dxfattribs={'layer': cap['huecos'], 'color': 256})
     # Cotas: posiciones de los huecos a lo largo, la longitud total y las alturas
-    xs = sorted({0.0, L, *[q for h_ in huecos for q in h_[:2]]})
+    xs = _tramos([q for h_ in huecos for q in h_[:2]], L)
     if len(xs) > 2:                            # las posiciones de los huecos salen del escaneo
         for t0, t1 in zip(xs, xs[1:]):
             d = msp.add_linear_dim(base=P(0, -0.45), p1=P(t0, 0), p2=P(t1, 0), angle=0, text=_texto_escaneo(pl),
@@ -834,7 +849,7 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
                            dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
     d.render()
     # Las alturas de los huecos, también la que pasa del techo (el dintel es del escaneo y la altura, del láser)
-    zs = sorted({0.0, h, *[z for h_ in huecos for z in h_[2:] if z > 0.005 and abs(z - h) > 0.005]})
+    zs = _tramos([z for h_ in huecos for z in h_[2:]], h)
     if len(zs) > 2:                            # los tramos de los huecos, del escaneo
         for z0, z1 in zip(zs, zs[1:]):
             d = msp.add_linear_dim(base=P(L + 0.45, 0), p1=P(L, z0), p2=P(L, z1), angle=90, text=_texto_escaneo(pl),
@@ -1041,6 +1056,20 @@ def _cajetin(lay, conf, valores):
                         att.dxf.text = valores[clave]
 
 
+def _numerar(lay, conf, k):
+    """Número de la lámina `k` (desde 0) de una serie de copias: «EA.03» pasa a «EA.03.1», «EA.03.2»… Solo si el
+    estudio ha dicho qué atributo del cajetín es el número (`cajetin.campos.numero`) y la plantilla trae uno."""
+    etiqueta = conf['cajetin']['campos'].get('numero')
+    if not etiqueta:
+        return {}
+    for ins in lay.query('INSERT'):
+        if ins.dxf.name == conf['cajetin']['bloque']:
+            for att in ins.attribs:
+                if att.dxf.tag == etiqueta and att.dxf.text.strip():
+                    return {'numero': f'{att.dxf.text.strip()}.{k + 1}'}
+    return {}
+
+
 def _copiar_presentacion(doc, nombre, nuevo):
     """Copia la presentación `nombre` (configuración de impresión, ventanas, rótulos y cajetín) como `nuevo`. Antes
     que nada, la ventana de la hoja: AutoCAD toma la primera ventana de una presentación por la del papel. La de la
@@ -1057,6 +1086,12 @@ def _copiar_presentacion(doc, nombre, nuevo):
     for e in src:
         if e is not hoja:
             lay.add_entity(e.copy())
+    # En AutoCAD, la pestaña justo detrás de la original y de sus copias anteriores, no al final de todas
+    orden = [n for n in doc.layouts.names_in_taborder() if n.lower() != 'model' and n != nuevo]
+    sitio = max(i for i, n in enumerate(orden) if n == nombre or n.startswith(f'{nombre} (')) + 1
+    orden.insert(sitio, nuevo)
+    for i, n in enumerate(orden, 1):
+        doc.layouts.get(n).dxf_layout.dxf.taborder = i
     return lay
 
 
@@ -1174,7 +1209,8 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
             rotulo = titulos[0] if len(titulos) == 1 else plural[clave]
             _rotulo(lay, conf, clave, rotulo, rayas)
             _marcas_situacion(doc, lay, v, (cx, cy), [_marca_de_vista(pl, clave, vistas_[i]) for i, _, _ in hoja])
-            _cajetin(lay, conf, {**cajetin, 'subtitulo': rotulo})
+            numero = _numerar(lay, conf, k) if len(lays) > 1 else {}     # «EA.03» repetido en cada copia, no
+            _cajetin(lay, conf, {**cajetin, 'subtitulo': rotulo, **numero})
         arriba -= alto_vista + 5.0
         nombres += lays
     if hojas is not None:
