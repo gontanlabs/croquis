@@ -17,6 +17,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import arkit  # noqa: E402
 from vivienda import Vivienda  # noqa: E402
 
 RUIDO = 0.003        # ±3 mm, uniforme
@@ -60,17 +62,15 @@ def rectangulo_de_paredes(paredes) -> list[tuple[float, float]]:
 
 def probar(c: Path, semilla=0) -> dict[str, float]:
     """Una casa del banco: paredes de referencia del Faro (o del láser proyectado) -> error por estancia, mm."""
-    import arkit
     c = Path(c)
-    L, _ = arkit.cargar(c)
-    L = L.astype(float)
     if (c / 'faro.npy').exists():
         L = np.load(c / 'faro.npy').astype(float)
+    else:
+        L = arkit.cargar(c)[0].astype(float)
     return medir_y_ajustar({c.name: rectangulo_de_paredes(arkit.paredes_referencia(L))}, semilla)
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     for a in sys.argv[1:]:
         print(Path(a).name, {k: round(v, 1) for k, v in probar(Path(a)).items()})
