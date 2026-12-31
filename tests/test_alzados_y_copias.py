@@ -60,3 +60,74 @@ def test_la_copia_va_detras_de_la_original(tmp_path):
     i = orden.index(nombre)
     assert orden[i:i + 3] == [nombre, nombre + ' (2)', nombre + ' (3)']
     assert orden[-1] != nombre + ' (3)'                    # la de secciones sigue detrás
+
+
+# --- Lo que señaló el revisor (1-1-2027) ----------------------------------------------------------------------------
+
+def _con_numero(tmp_path):
+    """La plantilla mínima con un atributo NUMERO en el cajetín: «EA.01» en cada lámina, «EA.03» en la de alzados."""
+    from plantilla_minima import crear
+    import ezdxf
+    conf = crear(tmp_path / 'p.dxf')
+    conf['cajetin']['campos']['numero'] = 'NUMERO'
+    doc = ezdxf.readfile(conf['plantilla'])
+    doc.blocks.get(conf['cajetin']['bloque']).add_attdef('NUMERO', (0.5, 0.2), dxfattribs={'height': 0.3})
+    for clave, nombre in conf['laminas'].items():
+        lay = doc.layouts.get(nombre)
+        for ins in lay.query('INSERT'):
+            if ins.dxf.name == conf['cajetin']['bloque']:
+                ins.add_attrib('NUMERO', 'EA.03' if clave == 'alzado' else 'EA.01', (0.5, 0.2))
+    doc.saveas(conf['plantilla'])
+    return conf
+
+
+def _numero(doc, nombre, conf):
+    return next(a.dxf.text for i in doc.layouts.get(nombre).query('INSERT') if i.dxf.name == conf['cajetin']['bloque']
+                for a in i.attribs if a.dxf.tag == 'NUMERO')
+
+
+def test_laminas_escribe_el_numero_de_cada_copia_y_deja_la_sola_como_esta(tmp_path):
+    import ezdxf
+    import fase1
+    import planos
+    import roomplan
+    import vistas
+    import test_fase1 as base
+    conf = _con_numero(tmp_path)
+    r = base.escaneo()
+    aj = fase1.ajustar(r, base.respuestas())
+    secciones, alzados = vistas.elegir(roomplan.importar(r, ajuste=aj))
+    hojas = []
+    dxf = planos.laminas(None, tmp_path / 'ea.dxf', {}, secciones[:1], alzados * 6, conf=conf, hojas=hojas,
+                         crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+    doc = ezdxf.readfile(dxf)
+    alzado = conf['laminas']['alzado']
+    serie = [h for h in hojas if h == alzado or h.startswith(alzado + ' (')]
+    assert len(serie) > 1
+    assert [_numero(doc, h, conf) for h in serie] == [f'EA.03.{k}' for k in range(1, len(serie) + 1)]
+    assert _numero(doc, conf['laminas']['seccion'], conf) == 'EA.01'        # una sola lámina: sin sufijo
+
+
+def test_copia_con_el_nombre_en_otras_mayusculas_no_falla(tmp_path):
+    import planos
+    from plantilla_minima import crear
+    import ezdxf
+    conf = crear(tmp_path / 'p.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    nombre = conf['laminas']['alzado']
+    assert doc.layouts.get(nombre.upper()) is not None  # ezdxf no distingue mayúsculas: el caso se da
+    copia = planos._copiar_presentacion(doc, nombre.upper(), nombre.upper() + ' (2)')
+    assert copia.name in doc.layouts.names_in_taborder()
+
+
+def test_el_numero_sin_elegir_no_es_falta_y_uno_que_no_esta_si():
+    import panel
+    inv = {'capa': [], 'estilo_cota': [], 'estilo_texto': [], 'presentacion': [], 'bloque': ['C'],
+           'atributos': {'C': ['NUM']}}
+    conf = {'cajetin': {'bloque': 'C', 'campos': {}}}
+    campos = {f['campo'] for f in panel.revisar(conf, inv)}
+    assert 'cajetin.campos.numero' not in campos
+    conf['cajetin']['campos']['numero'] = 'NUMERO'
+    assert 'cajetin.campos.numero' in {f['campo'] for f in panel.revisar(conf, inv)}
+    conf['cajetin']['campos']['numero'] = 'NUM'
+    assert 'cajetin.campos.numero' not in {f['campo'] for f in panel.revisar(conf, inv)}

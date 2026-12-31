@@ -159,7 +159,8 @@ def estado(config: Path | None = None) -> dict:
     campos = []
     for clave, tipo, que in CAMPOS:
         opciones = (inv['atributos'].get(bloque, []) if tipo == 'atributo' else inv[tipo]) if inv else []
-        campos.append({'campo': clave, 'tipo': tipo, 'que': que, 'valor': _get(conf, clave), 'opciones': opciones})
+        campos.append({'campo': clave, 'tipo': tipo, 'que': que, 'valor': _get(conf, clave), 'opciones': opciones,
+                       'opcional': clave in OPCIONALES})
     return {
         'configurado': ruta.exists(),
         'plantilla': plantilla.name if hay_plantilla else None,

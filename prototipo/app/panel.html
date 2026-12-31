@@ -272,7 +272,7 @@ function pintarEstudio(e) {
   $('#e-campos').innerHTML = e.campos.map((c) => {
     const opciones = c.opciones.includes(c.valor) || !c.valor ? c.opciones : [c.valor, ...c.opciones];
     const control = c.opciones.length
-      ? `<select data-campo="${esc(c.campo)}" class="${faltas[c.campo] ? 'mal' : ''}">${c.valor ? '' : '<option value="">(elige)</option>'}${opciones.map((o) => `<option value="${esc(o)}"${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      ? `<select data-campo="${esc(c.campo)}" class="${faltas[c.campo] ? 'mal' : ''}">${c.opcional ? `<option value=""${c.valor ? '' : ' selected'}>(ninguno)</option>` : c.valor ? '' : '<option value="">(elige)</option>'}${opciones.map((o) => `<option value="${esc(o)}"${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : `<input type="text" data-campo="${esc(c.campo)}" value="${esc(c.valor)}" class="${faltas[c.campo] ? 'mal' : ''}">`;
     return `<label>${esc(c.que)}</label>${control}${faltas[c.campo] ? `<div class="falta">${esc(faltas[c.campo])}</div>` : ''}`;
   }).join('');

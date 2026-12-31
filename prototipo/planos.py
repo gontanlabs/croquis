@@ -243,7 +243,8 @@ def _tramos(cortes, total, minimo=TRAMO_MINIMO):
     """Los puntos de una cadena de cotas desde 0, con `total`: sin tramos de menos de `minimo`, que no se leen y son ruido.
 
     Un corte pegado a 0 o a `total` se quita (los extremos se quedan); de dos cortes pegados, el segundo. Un corte que
-    pasa de `total` (un dintel por encima del techo medido) se queda.
+    pasa de `total` (un dintel por encima del techo medido) se queda si pasa por `minimo` o más: a menos, es ruido
+    entre el escaneo y el láser y no lleva cota.
     """
     fijos = (0.0, float(total))
     puntos = list(fijos)
@@ -848,7 +849,7 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
     d = msp.add_linear_dim(base=P(0, -0.85), p1=P(0, 0), p2=P(L, 0), angle=0, text=_texto_cota(pl, a, b),
                            dimstyle=conf['estilo_cota'], dxfattribs={'layer': c['cotas']})
     d.render()
-    # Las alturas de los huecos, también la que pasa del techo (el dintel es del escaneo y la altura, del láser)
+    # Las alturas de los huecos, también la que pasa del techo 5 cm o más (el dintel es del escaneo y la altura, del láser)
     zs = _tramos([z for h_ in huecos for z in h_[2:]], h)
     if len(zs) > 2:                            # los tramos de los huecos, del escaneo
         for z0, z1 in zip(zs, zs[1:]):
@@ -1088,7 +1089,8 @@ def _copiar_presentacion(doc, nombre, nuevo):
             lay.add_entity(e.copy())
     # En AutoCAD, la pestaña justo detrás de la original y de sus copias anteriores, no al final de todas
     orden = [n for n in doc.layouts.names_in_taborder() if n.lower() != 'model' and n != nuevo]
-    sitio = max(i for i, n in enumerate(orden) if n == nombre or n.startswith(f'{nombre} (')) + 1
+    suyas = [i for i, n in enumerate(orden) if n == nombre or n.startswith(f'{nombre} (')]
+    sitio = max(suyas) + 1 if suyas else len(orden)    # si el nombre no casa (mayúsculas), al final, sin fallar
     orden.insert(sitio, nuevo)
     for i, n in enumerate(orden, 1):
         doc.layouts.get(n).dxf_layout.dxf.taborder = i
