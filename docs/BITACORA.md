@@ -2,6 +2,25 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2027-01-01 (madrugada) · Ensayo de la visita y su guía
+
+- **Inicio:** `5d42384`. Buzón de lab `20270101-000837-fb7d8a` («sobra cuota… cierra lo que le falta sin el láser y
+  sigue con lo siguiente»). La fase 1 ya estaba hecha salvo la confirmación de Jose; lo siguiente sin él, preparar
+  la fase 6 (la recomendada).
+- **Ensayo de punta a punta** (script en `%TEMP%/ensayo-visita/ensayo.py`, fuera del repo): la casa del 21-11 entera
+  (zip de OpenPlan3D) → `ipad.recibir` → 37 respuestas inventadas (luces del escaneo ±4 cm, alturas, grosores) →
+  `panel.sacar_planos` con la plantilla real: 8 láminas, entre 31 y 77 s (el sobremesa iba al 100 % de CPU con otras
+  cosas). Miradas una a una. Salió y se arregló (`4df7d4e`): cotas de 1 cm en los alzados (puerta pegada a la
+  esquina: tramos de menos de 5 cm fuera, `planos._tramos`); las tres láminas de alzados y las tres de secciones con
+  el mismo número (copias numeradas EA.03.1, EA.03.2… si el estudio elige el atributo, `cajetin.campos.numero`,
+  opcional en el panel; en la plantilla de VLANC, `NUM`); y las copias, al final de las pestañas (ahora detrás de la
+  original).
+- **Visto, se queda:** cotas como «4,4» o «3» sin ceros: es el estilo de cota de la plantilla, AutoCAD las escribe
+  igual. La mitad de arriba de las láminas de alzados y secciones, vacía: la plantilla pone su rótulo en medio.
+- **Guía de la visita:** `docs/VISITA.md`. Para la visita, el iPad llega al sobremesa por Tailscale (Croquis escucha
+  en `0.0.0.0` con `--red`); falta abrir el puerto 8765 en el cortafuegos, solo en Tailscale (hoy no hay regla), la
+  víspera.
+
 ## 2026-12-31 (mañana, 6) · Dos tareas del autónomo, apuntadas
 
 - **`32a8e76b`** (`87aca6c`): `prototipo/auditar_plantilla.py` lista lo que suele fallar en una plantilla DXF al

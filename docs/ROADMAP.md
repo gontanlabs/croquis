@@ -53,7 +53,7 @@ cada pared) deja entre el 33 y el 78 % de las paredes a 2 cm o menos: **no cumpl
 1. ✅ Investigación de captura (`docs/INVESTIGACION-CAPTURA.md`): el móvil Android sin LiDAR no basta; el iPad Pro con
    RoomPlan sí (comedor: −5 mm de ancho; los 18 cm del largo eran un hueco que RoomPlan simplifica). Los aparatos que
    miden desde el medio de la habitación (escáneres, P2P, Matterport) y su cuenta: `docs/INVESTIGACION-MEDIDORES.md`.
-2. 🔄 **Fase 1, sin app propia:** escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
+2. ✅ **Fase 1, sin app propia** (falta solo la confirmación de Jose en su casa): escaneo con OpenPlan3D Capture (gratis; el editor web de openPlan3D es MIT, el código de la app iOS no lo he localizado) y nube LiDAR con SiteScape (solo datos de prueba, C-012) → Croquis importa su `plan.json` →
    medidas guiadas tecleadas (el GLM 40-31 no tiene Bluetooth) con preguntas de huecos y salientes por pared → planos
    EA.01–EA.04 en la plantilla. Primera prueba: el comedor de Jose.
 3. ⏳ **Fase 2, app propia de iPad/iPhone** con Expo y expo-roomplan (sin Mac): escaneo y medidas en la misma app;
@@ -106,6 +106,8 @@ revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, rev
 (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo; DXF y configuración de prueba en
 `%TEMP%/plantilla-real/`): PDF sin AutoCAD (`fb32ccd`), cuadro de superficies en su tabla (`cfd640f`), rótulos
 (`a68d097`), plano de situación con las vistas dibujadas (`277c521`); revisor y arreglos `277c521` y `493c61e`.
+✅ Ensayo de la visita de punta a punta con la casa del 21-11 y la plantilla real, y sus arreglos (`4df7d4e`); guía
+del día: `docs/VISITA.md`.
 
 **Siguiente:**
 1. ⏳ La fase 6 (probarlo en VLANC) o la 2 (app propia): las dos piden a Jose («Pendiente de Jose» 2).
@@ -122,7 +124,8 @@ La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `pro
 2. ⏳ **Fase 6 o fase 2** (desde 31-12): lo que queda sin él está hecho. Recomendada: probarlo en la próxima visita de
    VLANC con lo que ya hay (escaneo con OpenPlan3D Capture, láser tecleado, láminas en la plantilla del estudio), sin
    gastar; la app propia (fase 2, cuenta de desarrollador de Apple, 99 €/año, C-012), después. Espera su respuesta:
-   es su visita y, la otra, dinero.
+   es su visita y, la otra, dinero. Para la visita, ensayada y con su guía (`docs/VISITA.md`, 1-1): el iPad con
+   OpenPlan3D Capture y la app de Tailscale con su cuenta; lo demás lo prepara el chat la víspera.
 
 ## Procesos abiertos
 
