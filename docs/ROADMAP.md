@@ -106,7 +106,7 @@ revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, rev
 (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo; DXF y configuración de prueba en
 `%TEMP%/plantilla-real/`): PDF sin AutoCAD (`fb32ccd`), cuadro de superficies en su tabla (`cfd640f`), rótulos
 (`a68d097`), plano de situación con las vistas dibujadas (`277c521`); revisor y arreglos `277c521` y `493c61e`.
-✅ Ensayo de la visita de punta a punta con la casa del 21-11 y la plantilla real, y sus arreglos (`4df7d4e`); guía
+✅ Ensayo de la visita de punta a punta con la casa del 21-11 y la plantilla real, y sus arreglos (`4df7d4e`, revisor y arreglos `815208d`); guía
 del día: `docs/VISITA.md`.
 
 **Siguiente:**
