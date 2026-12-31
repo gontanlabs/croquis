@@ -2,6 +2,14 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana, 6) · Dos tareas del autónomo, apuntadas
+
+- **`32a8e76b`** (`87aca6c`): `prototipo/auditar_plantilla.py` lista lo que suele fallar en una plantilla DXF al
+  sacar planos (fuentes SHX, estilos de impresión, imágenes, WIPEOUT, tablas y capa del cuadro), con su test.
+- **`000ab882`** (`1b8299a`): `prototipo/banco/fallos_paso3.py`, reparto de las paredes que fallan a 2 cm según su
+  error con signo; conectado a `todo.py --informe` en `0328f57`.
+- Buzón vacío. No cambia el «Siguiente paso»: la fase 6 o la 2 siguen pendientes de Jose.
+
 ## 2026-12-31 (mañana, 5) · CI en rojo con una tarea del autónomo
 
 - **Buzón** `20261231-085406-c15b68` (el autónomo): juntó `b84e215` («todo.py --informe» con el reparto de paredes
