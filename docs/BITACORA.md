@@ -2,6 +2,24 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana, 2) · Prueba con la plantilla real del estudio
+
+- **Inicio:** `ee519bb`. La plantilla real (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo) pasada a
+  DXF con `accoreconsole` de AutoCAD 2026 sobre una copia en `%TEMP%/plantilla-real/` (`_DXFOUT`, versión 2018; desde
+  Git Bash, `/i` y `/s` se convierten en rutas: lanzarlo desde Python). Subida por `panel.subir_plantilla` a una
+  carpeta de estudio aparte: la revisión marcó en rojo los 23 nombres del ejemplo; con los de la plantilla (capas
+  `Viv+…`, `For+Txt planos`, `Alz+05/01/02`, cota `VLANC 50`, texto `TEXTOS VLANC 50`, láminas `EA01 - Distribucion`
+  … `EA04-Sección A`, bloque `Cajetin_VLANC_A3`) queda en verde y saca los planos del piso inventado en 7 s.
+- **Fallo encontrado y arreglado** (`fb32ccd`): con el PDF sin AutoCAD (el que usa el panel) las láminas salían
+  **sin la planta** y con un marco de más: AutoCAD guarda las ventanas de las presentaciones no activas con `id` y
+  `status` 0 y ezdxf las daba por apagadas. `imprimir._activar_ventanas` las numera como AutoCAD (la primera es la
+  hoja); además, el área «Ventana» (la de esta plantilla, centrada) ya se aplica. Comparado con lo que imprime
+  AutoCAD: 98,7–100 % de coincidencia en las cuatro láminas (listón 95 %). Tests nuevos en `tests/test_imprimir.py`.
+- **Queda, visto en las láminas** (sale igual con AutoCAD; es del DXF): el cuadro de superficies de EA.02 sigue con
+  los valores de ejemplo de la plantilla (no se rellena con `cuadro.capa = Viv+Superf UTIL`) y el rótulo
+  «SECCIÓN A-A'» de la plantilla pisa el dibujo en EA.04. Fuentes SHX (ROMANS, Simplex, txt) que no están en el
+  sobremesa: ezdxf usa la TTF más parecida.
+
 ## 2026-12-31 (mañana) · Panel en la red del estudio, con llave
 
 - **Inicio:** `568a7a2`. Lo eligió el jefe (sin agentes, decisión pequeña): lo que frena la prueba en VLANC sin pedir
