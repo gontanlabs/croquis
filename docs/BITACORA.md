@@ -20,6 +20,13 @@ Una entrada por sesión, la más reciente arriba.
 - **Guía de la visita:** `docs/VISITA.md`. Para la visita, el iPad llega al sobremesa por Tailscale (Croquis escucha
   en `0.0.0.0` con `--red`); falta abrir el puerto 8765 en el cortafuegos, solo en Tailscale (hoy no hay regla), la
   víspera.
+- **Revisor** sobre `5d42384..009254f` (`prototipo` y `tests`): nada que bloquee, cuatro menores. Arreglados en
+  `815208d`: el número del cajetín se puede volver a dejar sin elegir en el panel («(ninguno)»); una copia de lámina
+  con el nombre en otras mayúsculas (ezdxf no las distingue) va al final en vez de fallar; el docstring de `_tramos`
+  dice que un dintel menos de 5 cm por encima del techo no lleva cota; y tests de `laminas` con el número de punta a
+  punta y de `panel.revisar` con el número opcional. No aceptado: que el test del orden pase sin la rama de las
+  copias (sin ella falla).
+- **Siguiente:** nada sin Jose; la fase 6 o la 2 («Pendiente de Jose» 2).
 
 ## 2026-12-31 (mañana, 6) · Dos tareas del autónomo, apuntadas
 
