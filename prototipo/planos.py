@@ -20,6 +20,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
 from cuadro import filas_cuadro, textos_cuadro
+from cuadro_tabla import ajustar_ventanas, rellenar_tabla
 from estudio import _punto_libre, abrir_dxf, leer_config
 from vivienda import Vivienda
 
@@ -585,16 +586,22 @@ def rellenar_cuadro(msp, conf, estancias: dict, origen=None):
 
     `conf['cuadro']` = {'capa': capa de los textos del cuadro, 'origen': [x, y] de la esquina superior izquierda}.
     Los textos que la plantilla traiga ya en esa capa (los valores de ejemplo) se borran antes de escribir.
-    Devuelve las filas escritas; sin `cuadro` en la configuración no toca nada."""
-    cu = conf.get('cuadro')
+    Si la plantilla trae el cuadro como tabla de AutoCAD (`cuadro_tabla`), se rellena esa tabla, haya o no `cuadro`
+    en la configuración (`cuadro.tabla`, opcional: texto de su título para elegirla).
+    Devuelve las filas escritas; sin tabla ni `cuadro` en la configuración no toca nada."""
+    cu = conf.get('cuadro') or {}
+    vertices = {nom: list(est.exterior.coords) for nom, est in estancias.items()}
+    filas = filas_cuadro(vertices)
+    hecho = rellenar_tabla(msp.doc, filas, cu.get('tabla'))
+    if hecho:
+        ajustar_ventanas(msp.doc, hecho['caja'], hecho['crece'])
+        return filas
     if not cu:
         return []
     capa = cu['capa']
     for e in list(msp.query('TEXT MTEXT')):
         if e.dxf.layer.lower() == capa.lower():
             msp.delete_entity(e)
-    vertices = {nom: list(est.exterior.coords) for nom, est in estancias.items()}
-    filas = filas_cuadro(vertices)
     x, y = cu.get('origen') or origen
     alto = conf['altura_texto']
     paso = alto * 2.0
