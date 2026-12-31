@@ -106,9 +106,10 @@ revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, rev
 **Siguiente:**
 1. 🔄 **Plantilla real del estudio** (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo; su DXF y la
    configuración de prueba en `%TEMP%/plantilla-real/`, bitácora del 31-12): ✅ revisión de nombres y planos;
-   ✅ PDF sin AutoCAD arreglado (`fb32ccd`). Falta: (a) el cuadro de superficies de EA.02 sale con los valores de
-   ejemplo de la plantilla: ver cómo es su tabla y hacer que `cuadro.py` la rellene; (b) el rótulo «SECCIÓN A-A'» de la
-   plantilla pisa el dibujo en EA.04. Cada arreglo, con su test sobre la plantilla mínima (la real no entra al repo).
+   ✅ PDF sin AutoCAD (`fb32ccd`); ✅ cuadro de superficies en su tabla de AutoCAD (`cfd640f`); ✅ el dibujo ya no
+   pisa el rótulo de la lámina (`a68d097`). Falta: el `revisor` sobre `git diff ee519bb..HEAD`, comprobar la CI y
+   mirar el plano de situación pequeño de EA.03/EA.04 (trae las marcas rojas de ejemplo de la plantilla, que no
+   corresponden a las vistas dibujadas).
 2. ⏳ Después, con el jefe: la fase 6 (probarlo en VLANC) y la 2 (app propia) piden a Jose.
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y

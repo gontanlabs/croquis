@@ -2,6 +2,24 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana, 3) · Cuadro de superficies y rótulos con la plantilla real
+
+- **Inicio:** `cd5bc95`. Lo eligió el chat (seguía en el ROADMAP; sin agentes).
+- **Cuadro de superficies** (`cfd640f`): en la plantilla real es una tabla de AutoCAD (`ACAD_TABLE`, dibujada por un
+  bloque anónimo con los valores de ejemplo). `prototipo/cuadro_tabla.py` la pasa a un bloque normal: título,
+  cabeceras y totales tal cual; una fila por estancia (la tabla crece o encoge y su ventana de EA.02 con ella, con el
+  borde de abajo fijo); total útil en «SUPERFICIE TOTAL USO VIVIENDA»; formato «29,66 m²», como los rótulos de la
+  planta. Capa, color y grosor, los de la tabla (ezdxf no los lee: salían gruesos). Columnas por sus cabeceras (USO,
+  PARCIAL…). Tests en `tests/test_cuadro_tabla.py` con una tabla neutra.
+- **Rótulos** (`a68d097`): cada lámina trae en el papel un título bajo una raya («PLANTA» abajo; «SECCIÓN A-A'»,
+  «ALZADO NORTE» a media altura). Las vistas van en la franja libre más alta de la ventana; en secciones y alzados el
+  título pasa a ser el de lo dibujado («SECCIONES», o el de la vista si es una sola, que entonces no se repite debajo).
+  Tests en `tests/test_rotulo_plantilla.py`.
+- **Comprobado:** las cuatro láminas del piso inventado, mirando los PNG, y frente a lo que imprime AutoCAD 2026:
+  98,7–99,9 % de coincidencia.
+- **Visto, sin arreglar:** el plano de situación pequeño de EA.03/EA.04 trae las marcas rojas de ejemplo de la
+  plantilla. Las columnas «TOTAL» y «SUP. TOTAL CONSTRUIDA» del cuadro quedan en blanco (no hay datos para ellas).
+
 ## 2026-12-31 (mañana, 2) · Prueba con la plantilla real del estudio
 
 - **Inicio:** `ee519bb`. La plantilla real (`C:/Users/jgont/VLANC/FORMATO/PLANO BASE A3.dwg`, fuera del repo) pasada a
