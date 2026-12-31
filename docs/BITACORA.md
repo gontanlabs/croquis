@@ -2,6 +2,13 @@
 
 Una entrada por sesión, la más reciente arriba.
 
+## 2026-12-31 (mañana, 5) · CI en rojo con una tarea del autónomo
+
+- **Buzón** `20261231-085406-c15b68` (el autónomo): juntó `b84e215` («todo.py --informe» con el reparto de paredes
+  que fallan) y la CI salió en rojo; lo deshizo (`fed8961`). Causa: su test importa `banco.todo` → `arkit` → `scipy`,
+  que no estaba en `requirements-ci.txt`. Arreglo (`0328f57`): `scipy==1.18.1` en la CI y el commit otra vez;
+  probado en un entorno limpio con solo las dependencias de la CI (156 tests) y CI de GitHub en verde. Contestado.
+
 ## 2026-12-31 (mañana, 4) · Revisión de la plantilla real y plano de situación
 
 - **Inicio:** `c208629`. Lo eligió el chat (lo que faltaba del punto 1 del ROADMAP; sin preguntar nada a Jose).
