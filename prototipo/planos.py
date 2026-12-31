@@ -852,12 +852,15 @@ def dibujar_alzado(msp, pl: Planta, conf, estancia, pared, base):
 def _ventana_principal(doc, nombre):
     lay = doc.layouts.get(nombre)
     vps = [v for v in lay.query('VIEWPORT') if v.dxf.width * v.dxf.height > 0]
-    def es_hoja(v):          # la ventana de la hoja entera muestra el papel tal cual
-        cx, cy = _centro(v)
-        return (abs(cx - v.dxf.center[0]) < 1e-3 and abs(cy - v.dxf.center[1]) < 1e-3
-                and abs(v.dxf.view_height - v.dxf.height) < 1e-3)
-    vps = [v for v in vps if not es_hoja(v)]
+    vps = [v for v in vps if not _es_hoja(v)]
     return lay, max(vps, key=lambda v: v.dxf.width * v.dxf.height)
+
+
+def _es_hoja(v):
+    """La ventana de la hoja entera muestra el papel tal cual."""
+    cx, cy = _centro(v)
+    return (abs(cx - v.dxf.center[0]) < 1e-3 and abs(cy - v.dxf.center[1]) < 1e-3
+            and abs(v.dxf.view_height - v.dxf.height) < 1e-3)
 
 
 def _centro(v):
@@ -935,12 +938,13 @@ def _titulos_bajo_rayas(lay, rayas):
 
 def _ventanas_situacion(lay, principal, centro) -> list:
     """Ventanas de situación de la lámina: las que no son la de la hoja ni la del dibujo y enseñan `centro` (el de la
-    planta) del modelo."""
+    planta) del modelo. Las giradas se dejan como están."""
     vps = list(lay.query('VIEWPORT'))
     hoja = next((v for v in vps if v.dxf.get('id', 0) == 1), vps[0] if vps else None)
     out = []
     for v in vps:
-        if v is hoja or v is principal or v.dxf.width <= 0 or v.dxf.height <= 0:
+        if (v is hoja or v is principal or v.dxf.width <= 0 or v.dxf.height <= 0 or _es_hoja(v)
+                or abs(v.dxf.get('view_twist_angle', 0.0)) > 1e-6):
             continue
         k = v.dxf.view_height / v.dxf.height
         vx, vy = _centro(v)
@@ -950,8 +954,9 @@ def _ventanas_situacion(lay, principal, centro) -> list:
 
 
 def _marcas_situacion(doc, lay, principal, centro, marcas) -> None:
-    """En la planta pequeña de situación de la lámina, quita la marca de ejemplo de la plantilla (las líneas del papel
-    que se imprimen encima de esa ventana) y dibuja, con su capa y su estilo, las de `marcas`: [(p0, p1, hacia, aparte)]
+    """En la planta pequeña de situación de la lámina, quita la marca de ejemplo de la plantilla (en el papel, encima
+    de esa ventana, las líneas abiertas que se imprimen, finas y largas: una raya con sus ganchos; no un recuadro ni
+    una flecha de norte) y dibuja, con su capa y su estilo, las de `marcas`: [(p0, p1, hacia, aparte)]
     del modelo, una línea de p0 a p1 con un gancho de 1 mm en cada punta hacia donde se mira. Con `aparte` (cm del
     papel), la línea se separa eso en sentido contrario y se acorta 1 mm por punta: la de un alzado, dentro de la
     estancia, sin confundirse con su pared ni con las de los lados."""
@@ -960,10 +965,13 @@ def _marcas_situacion(doc, lay, principal, centro, marcas) -> None:
         dentro = []
         for e in lay.query('LINE LWPOLYLINE POLYLINE'):
             caja = bbox.extents([e])
-            if caja.has_data and _se_imprime(doc, e):
-                mx, my = (caja.extmin.x + caja.extmax.x) / 2, (caja.extmin.y + caja.extmax.y) / 2
-                if abs(mx - cx) <= w / 2 and abs(my - cy) <= h / 2:
-                    dentro.append(e)
+            if not caja.has_data or not _se_imprime(doc, e) or (e.dxftype() != 'LINE' and e.is_closed):
+                continue
+            mx, my = (caja.extmin.x + caja.extmax.x) / 2, (caja.extmin.y + caja.extmax.y) / 2
+            ancho, alto = caja.extmax.x - caja.extmin.x, caja.extmax.y - caja.extmin.y
+            raya = ((alto <= 0.3 and ancho >= w / 4) or (ancho <= 0.3 and alto >= h / 4))
+            if raya and abs(mx - cx) <= w / 2 and abs(my - cy) <= h / 2:
+                dentro.append(e)
         estilo = {'layer': '0', 'color': 1}
         if dentro:
             e = dentro[0]
@@ -975,15 +983,13 @@ def _marcas_situacion(doc, lay, principal, centro, marcas) -> None:
             lay.delete_entity(e)
         k = v.dxf.view_height / h
         vx, vy = _centro(v)
-        giro = np.radians(v.dxf.get('view_twist_angle', 0.0))
-        R = np.array([[np.cos(giro), np.sin(giro)], [-np.sin(giro), np.cos(giro)]])   # del modelo al papel
 
-        def papel(q, vx=vx, vy=vy, k=k, R=R, cx=cx, cy=cy):
-            return R @ ((np.array(q[:2], float) - (vx, vy)) / k) + (cx, cy)
+        def papel(q, vx=vx, vy=vy, k=k, cx=cx, cy=cy):
+            return (np.array(q[:2], float) - (vx, vy)) / k + (cx, cy)
 
         caja = box(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
         for p0, p1, hacia, aparte in marcas:
-            g = R @ np.array(hacia[:2], float)
+            g = np.array(hacia[:2], float)
             g = g / np.linalg.norm(g)
             a, b = papel(p0) - aparte * g, papel(p1) - aparte * g
             if aparte and np.linalg.norm(b - a) > 0.4:

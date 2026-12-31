@@ -5,6 +5,8 @@ import pytest
 pytest.importorskip('shapely', reason='necesita shapely (ver requirements-ci.txt)')
 
 import ezdxf  # noqa: E402
+import numpy as np  # noqa: E402
+from shapely.geometry import LineString, Point  # noqa: E402
 from ezdxf import bbox  # noqa: E402
 
 import fase1  # noqa: E402
@@ -174,22 +176,52 @@ def test_el_plano_de_situacion_marca_las_vistas_de_la_lamina(tmp_path):
         lay.add_viewport(center=(5, 3), size=(6, 4), view_center_point=(0, 0), view_height=14)   # a 1/350
         lay.add_lwpolyline([(3.0, 1.2), (3.1, 1.2), (3.1, 4.8), (3.0, 4.8)],
                            dxfattribs={'layer': 'Marcas', 'color': 14, 'const_width': 0.025})
+        lay.add_lwpolyline([(2.2, 1.1), (7.8, 1.1), (7.8, 4.9), (2.2, 4.9)], close=True,     # su recuadro
+                           dxfattribs={'layer': 'Marcas'})
+        lay.add_line((7.0, 4.0), (7.0, 4.6), dxfattribs={'layer': 'Marcas'})                # una flecha de norte
     doc.saveas(conf['plantilla'])
     r = base.escaneo()
     aj = fase1.ajustar(r, base.respuestas())
     pl = roomplan.importar(r, ajuste=aj)
     secciones, alzados = vistas.elegir(pl)
-    dxf = planos.laminas(None, tmp_path / 'ea.dxf', {}, secciones, alzados, conf=conf,
-                         crear_planta=lambda d: roomplan.importar(r, d, ajuste=aj))
+    dibujadas = []
+
+    def crear_planta(d):
+        dibujadas.append((d, roomplan.importar(r, d, ajuste=aj)))
+        return dibujadas[-1][1]
+    dxf = planos.laminas(None, tmp_path / 'ea.dxf', {}, secciones, alzados, conf=conf, crear_planta=crear_planta)
+    d, pl_dibujada = dibujadas[-1]
+
+    def mover(q):
+        return q if isinstance(q, str) else (q[0] + d[0], q[1] + d[1])
     out = ezdxf.readfile(dxf)
-    for clave, n in (('alzado', len(alzados)), ('seccion', len(secciones))):
+    for clave, vistas_ in (('alzado', alzados), ('seccion', secciones)):
         lay = out.layouts.get(conf['laminas'][clave])
-        marcas = list(lay.query('LWPOLYLINE[layer=="Marcas"]'))
-        assert len(marcas) == n, (clave, len(marcas))
-        for m in marcas:
+        v = next(x for x in lay.query('VIEWPORT') if x.dxf.width == pytest.approx(6))
+        k = v.dxf.view_height / v.dxf.height
+        vx, vy = planos._centro(v)
+
+        def papel(q, vx=vx, vy=vy, k=k):
+            return (np.array(q[:2], float) - (vx, vy)) / k + (5, 3)
+        cerradas = [m for m in lay.query('LWPOLYLINE[layer=="Marcas"]') if m.closed]
+        assert len(cerradas) == 1 and len(lay.query('LINE[layer=="Marcas"]')) == 1   # recuadro y norte, intactos
+        marcas = [m for m in lay.query('LWPOLYLINE[layer=="Marcas"]') if not m.closed]
+        assert len(marcas) == len(vistas_), (clave, len(marcas))
+        for m, vista in zip(marcas, vistas_):
             assert m.dxf.color == 14 and m.dxf.const_width == pytest.approx(0.025)
-            pts = [p[:2] for p in m.get_points('xy')]
-            assert len(pts) == 4 and pts[0] != (3.0, 1.2)                           # no es la de ejemplo
+            pts = [np.array(p[:2]) for p in m.get_points('xy')]
+            assert len(pts) == 4 and tuple(pts[0]) != (3.0, 1.2)                    # no es la de ejemplo
             assert all(2.0 - 1e-6 <= x <= 8.0 + 1e-6 and 1.0 - 1e-6 <= y <= 5.0 + 1e-6 for x, y in pts)
-            gancho = abs(pts[0][0] - pts[1][0]) + abs(pts[0][1] - pts[1][1])
-            assert gancho == pytest.approx(0.1, abs=1e-6)
+            g0, g1 = pts[0] - pts[1], pts[3] - pts[2]                               # los ganchos
+            assert np.linalg.norm(g0) == pytest.approx(0.1) and g0 == pytest.approx(g1)
+            clave_v = 'linea' if clave == 'seccion' else 'pared'
+            movida = {**vista, clave_v: [mover(q) for q in vista[clave_v]]}
+            p0, p1, hacia, _ = planos._marca_de_vista(pl_dibujada, clave, movida)
+            hacia = np.array(hacia[:2], float)
+            assert g0 / 0.1 == pytest.approx(hacia / np.linalg.norm(hacia), abs=1e-6)   # hacia donde se mira
+            linea = LineString([tuple(papel(p0)), tuple(papel(p1))])
+            if clave == 'seccion':                  # sobre su línea
+                assert linea.distance(Point(pts[1])) < 1e-6 and linea.distance(Point(pts[2])) < 1e-6
+            else:                                   # 2 mm dentro de la estancia y 1 mm más corta por punta
+                assert linea.distance(Point(pts[1])) == pytest.approx(0.2, abs=1e-6)
+                assert np.linalg.norm(pts[2] - pts[1]) == pytest.approx(linea.length - 0.2, abs=1e-6)
