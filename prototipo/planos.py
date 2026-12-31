@@ -876,10 +876,72 @@ def _descongelar(v, capas):
     v.frozen_layers = [c for c in (v.frozen_layers or []) if c.lower() not in fuera]
 
 
-def _rotulo(lay, conf, clave, texto):
-    """Cambia el rótulo de la plantilla (p. ej. «ALZADO NORTE») por el de la lámina."""
+def _se_imprime(doc, e) -> bool:
+    capa = doc.layers.get(e.dxf.layer) if doc.layers.has_entry(e.dxf.layer) else None
+    return capa is None or (capa.dxf.get('plot', 1) != 0 and capa.is_on() and not capa.is_frozen())
+
+
+def _rayas_rotulo(doc, lay, v) -> list[tuple[float, float, float]]:
+    """Rayas de rótulo de la plantilla en el papel de la lámina, dentro de la ventana `v`: líneas horizontales
+    que se imprimen y miden al menos un cuarto de su ancho (el título va justo debajo, a la izquierda, como el
+    «PLANTA» o el «SECCIÓN A-A'» de las plantillas de estudio). [(y, x0, x1)]."""
+    cx, cy = v.dxf.center[0], v.dxf.center[1]
+    w, h = v.dxf.width, v.dxf.height
+    out = []
+    for e in lay.query('LINE'):
+        a, b = e.dxf.start, e.dxf.end
+        if abs(a[1] - b[1]) > 1e-3 or abs(b[0] - a[0]) < w / 4 or not _se_imprime(doc, e):
+            continue
+        x0, x1 = sorted((a[0], b[0]))
+        if cy - h / 2 < a[1] < cy + h / 2 and x0 < cx + w / 2 and x1 > cx - w / 2:
+            out.append((a[1], x0, x1))
+    return out
+
+
+def _banda_libre(v, rayas, bajo=1.0, sobre=0.3) -> tuple[float, float]:
+    """Franja horizontal más alta de la ventana `v` (y del papel, de abajo arriba) que no pisa ningún rótulo:
+    cada raya ocupa `sobre` por encima y `bajo` por debajo (su título)."""
+    y0, y1 = v.dxf.center[1] - v.dxf.height / 2, v.dxf.center[1] + v.dxf.height / 2
+    ocupado = sorted((y - bajo, y + sobre) for y, _, _ in rayas)
+    libres, y = [], y0
+    for a, b in ocupado:
+        if a > y:
+            libres.append((y, min(a, y1)))
+        y = max(y, b)
+    if y < y1:
+        libres.append((y, y1))
+    libres = [f for f in libres if f[1] > f[0]]
+    return max(libres, key=lambda f: f[1] - f[0]) if libres else (y0, y1)
+
+
+def _desplazar_a_banda(v, banda):
+    """Mueve el encuadre de `v` para que lo que estaba en su centro quede en el centro de `banda` del papel."""
+    k = v.dxf.view_height / v.dxf.height                    # modelo por unidad de papel
+    off = ((banda[0] + banda[1]) / 2 - v.dxf.center[1]) * k
+    c = v.dxf.view_center_point
+    v.dxf.view_center_point = (c[0], c[1] - off, c[2])
+
+
+def _titulos_bajo_rayas(lay, rayas):
+    """Textos de la presentación justo debajo del arranque de una raya de rótulo (su título)."""
+    out = []
+    for e in lay.query('TEXT MTEXT'):
+        x, y = e.dxf.insert[0], e.dxf.insert[1]
+        if any(abs(x - x0) < 1.0 and ry - 1.0 < y < ry + 0.1 for ry, x0, _ in rayas):
+            out.append(e)
+    return out
+
+
+def _rotulo(lay, conf, clave, texto, rayas=()):
+    """Cambia el rótulo de la plantilla (p. ej. «ALZADO NORTE») por el de la lámina: el de `conf['rotulos']`, o si
+    no lo hay, el título que la plantilla tenga bajo una raya de rótulo."""
     viejo = conf.get('rotulos', {}).get(clave)
     if not viejo:
+        for e in _titulos_bajo_rayas(lay, rayas):
+            if e.dxftype() == 'MTEXT':
+                e.text = texto.upper()
+            else:
+                e.dxf.text = texto.upper()
         return
     for e in lay.query('TEXT MTEXT'):
         actual = e.text if e.dxftype() == 'MTEXT' else e.dxf.text
@@ -973,6 +1035,7 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
     for nom in ('distribucion', 'cotas'):
         lay, v = _ventana_principal(doc, L[nom])
         _encuadrar(v, (cx, cy))
+        _desplazar_a_banda(v, _banda_libre(v, _rayas_rotulo(doc, lay, v)))   # por encima de «PLANTA»
         _cajetin(lay, conf, cajetin)
         nombres.append(L[nom])
 
@@ -981,8 +1044,10 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
     arriba = cy - alto_planta / 2 - 4.0                    # las zonas de secciones y alzados, por debajo de la planta
     plural = {'seccion': 'Secciones', 'alzado': 'Alzados interiores'}
     for clave, vistas_ in (('alzado', alzados), ('seccion', secciones)):
-        _, v0 = _ventana_principal(doc, L[clave])
-        W, H = v0.dxf.width * 0.5, v0.dxf.height * 0.5     # lo que se ve a 1/50 (papel en cm, modelo en m)
+        lay0, v0 = _ventana_principal(doc, L[clave])
+        rayas = _rayas_rotulo(doc, lay0, v0)               # el rótulo de la plantilla («SECCIÓN A-A'» y su raya)
+        banda = _banda_libre(v0, rayas)                    # las vistas, en la franja que no lo pisa
+        W, H = v0.dxf.width * 0.5, (banda[1] - banda[0]) * 0.5   # lo que se ve a 1/50 (papel en cm, modelo en m)
         margen = 1.0                                       # arriba, por el rótulo de la lámina
         if clave == 'seccion':
             cajas = [caja_seccion(pl, s['linea'], s['mirando']) for s in vistas_]
@@ -1011,14 +1076,16 @@ def laminas(viv: Vivienda, salida, cajetin: dict, seccion, alzado, conf: dict | 
                     dibujar_seccion(msp, pl, conf, vista['linea'], base, vista['mirando'])
                 else:
                     dibujar_alzado(msp, pl, conf, vista['estancia'], vista['pared'], base)
-                _texto(msp, conf, vista.get('titulo', ''), (base[0] + (t0 + t1) / 2, base[1] + z0 + 0.2),
-                       alto=conf['altura_texto'] * 2)
+                if len(hoja) > 1 or not rayas:                         # con una sola, su título es el rótulo
+                    _texto(msp, conf, vista.get('titulo', ''), (base[0] + (t0 + t1) / 2, base[1] + z0 + 0.2),
+                           alto=conf['altura_texto'] * 2)
             lay, v = _ventana_principal(doc, nombre)
             _encuadrar(v, (zx0 + W / 2, zy1 - H / 2))
+            _desplazar_a_banda(v, banda)
             _descongelar(v, capas_dibujo)
             titulos = [vistas_[i].get('titulo', '') for i, _, _ in hoja]
             rotulo = titulos[0] if len(titulos) == 1 else plural[clave]
-            _rotulo(lay, conf, clave, rotulo)
+            _rotulo(lay, conf, clave, rotulo, rayas)
             _cajetin(lay, conf, {**cajetin, 'subtitulo': rotulo})
         arriba -= H + 5.0
         nombres += lays
