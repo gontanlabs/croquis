@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arkit   # noqa: E402
 import faro    # noqa: E402
 import paso3   # noqa: E402
-import fallos_paso3  # noqa: E402
 from informe_casas import tabla_casas  # noqa: E402
 
 RAIZ = faro.RAIZ
@@ -46,8 +45,8 @@ def casa(c: Path):
     return r
 
 
-def informe(todo: dict, carpeta: Path | None = None) -> str:
-    """Una tabla por variante, con las casas de peor a mejor; con `carpeta`, al final el reparto de paredes que fallan."""
+def informe(todo: dict) -> str:
+    """Una tabla por variante, con las casas de peor a mejor."""
     partes = []
     for nombre in VARIANTES:
         filas = [dict(r['variantes'][nombre], casa=k) for k, r in sorted(todo.items()) if nombre in r.get('variantes', {})]
@@ -56,10 +55,6 @@ def informe(todo: dict, carpeta: Path | None = None) -> str:
         dentro = [f['dentro_2cm'] for f in filas if f.get('dentro_2cm') is not None]
         media = f'{sum(dentro) / len(dentro) * 100:.0f} %' if dentro else '—'
         partes.append(f'## {nombre} (media de las casas a 2 cm: {media})\n' + tabla_casas(filas))
-    if carpeta is not None:
-        fallos = fallos_paso3.informe(fallos_paso3.por_variante(todo, carpeta))
-        if fallos:
-            partes.append('## Paredes que fallan (dentro, fuera, grandes, bien)\n' + fallos)
     return '\n\n'.join(partes)
 
 
@@ -68,7 +63,7 @@ if __name__ == '__main__':
     f = RAIZ / 'resumen.json'
     todo = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
     if '--informe' in sys.argv:
-        print(informe(todo, RAIZ)); sys.exit()
+        print(informe(todo)); sys.exit()
     for c in sorted(p for p in RAIZ.iterdir() if p.is_dir() and p.name.isdigit()):
         if c.name in todo and 'variantes' in todo[c.name] and '--de-nuevo' not in sys.argv:
             continue
