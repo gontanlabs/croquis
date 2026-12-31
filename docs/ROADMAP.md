@@ -108,7 +108,7 @@ revisor y arreglos `8154833`). ✅ Panel web del estudio (fase 4, `ec7ee2e`, rev
 (`a68d097`), plano de situación con las vistas dibujadas (`277c521`); revisor y arreglos `277c521` y `493c61e`.
 
 **Siguiente:**
-1. ⏳ Con el jefe: la fase 6 (probarlo en VLANC) y la 2 (app propia) piden a Jose.
+1. ⏳ La fase 6 (probarlo en VLANC) o la 2 (app propia): las dos piden a Jose («Pendiente de Jose» 2).
 
 La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `prototipo/prueba_casa.py hoja` y
 `veredicto` (bitácora del 25-11). Método del banco (C-013): `python banco/todo.py` desde `prototipo/`.
@@ -119,6 +119,10 @@ La prueba en casa queda como confirmación («Pendiente de Jose»); su kit, `pro
    y comedor con el láser y la hoja de `prueba_casa.py hoja`, y sus tiempos de levantamiento para la cuenta de si
    compensa. La vía sin Jose ya está en marcha: el veredicto sale del banco; esto solo lo confirma. Lo junta lab con lo
    demás de Jose. Con ella, mirar el panel web del estudio (`python prototipo/servidor.py` y `/panel`).
+2. ⏳ **Fase 6 o fase 2** (desde 31-12): lo que queda sin él está hecho. Recomendada: probarlo en la próxima visita de
+   VLANC con lo que ya hay (escaneo con OpenPlan3D Capture, láser tecleado, láminas en la plantilla del estudio), sin
+   gastar; la app propia (fase 2, cuenta de desarrollador de Apple, 99 €/año, C-012), después. Espera su respuesta:
+   es su visita y, la otra, dinero.
 
 ## Procesos abiertos
 
