@@ -15,6 +15,7 @@ redondea a 1/600″: 0,80 → 0,72 mm); ezdxf, los de la tabla.
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
@@ -23,6 +24,16 @@ import sys
 import tempfile
 import zlib
 from pathlib import Path
+
+
+class _SinAvisosDeCopia(logging.Filter):
+    """ezdxf copia en memoria lo que dibuja por las ventanas y avisa de cada campo (FIELD) del cajetín que no copia
+    («copy process ignored …»): cientos de líneas por lámina con la plantilla real, y el PDF sale igual."""
+    def filter(self, registro: logging.LogRecord) -> bool:
+        return not registro.getMessage().startswith('copy process ignored')
+
+
+logging.getLogger('ezdxf').addFilter(_SinAvisosDeCopia())
 
 
 def _accore() -> Path:
@@ -122,16 +133,37 @@ def _ruta_plumillas(lay, plumillas) -> Path | None:
 
 def _escala_mm(lam: str, d) -> float:
     """Milímetros de papel por unidad de la presentación, y aviso de lo que AutoCAD haría distinto y aquí no se
-    aplica: se imprime siempre la presentación entera, a su escala, desde el origen."""
-    if d.plot_type != 5:
-        print(f'¡Ojo! {lam}: el área de impresión no es «Presentación» (tipo {d.plot_type}); se imprime la '
-              'presentación entera.', file=sys.stderr)
-    if d.plot_layout_flags & 4:
-        print(f'¡Ojo! {lam}: «Centrar el trazado» no se aplica; se imprime desde el origen.', file=sys.stderr)
+    aplica. Áreas de impresión: «Presentación» (5) y «Ventana» (4, centrada o no); las demás, la presentación entera."""
+    if d.plot_type not in (4, 5):
+        print(f'¡Ojo! {lam}: el área de impresión no es «Presentación» ni «Ventana» (tipo {d.plot_type}); se imprime '
+              'la presentación entera.', file=sys.stderr)
     if d.get('standard_scale_type', 16) == 0:
         print(f'¡Ojo! {lam}: «Ajustar al papel» no se aplica; se imprime a la escala guardada.', file=sys.stderr)
     mm = d.scale_numerator / d.scale_denominator if d.scale_numerator and d.scale_denominator else 1.0
     return mm * 25.4 if d.plot_paper_units == 0 else mm      # 0: pulgadas de papel por unidad
+
+
+def _activar_ventanas(lay) -> None:
+    """Numera las ventanas de la presentación como AutoCAD al activarla, solo en memoria. En el DXF, las ventanas de
+    las presentaciones que no están activas van con `id` y `status` 0 (así las guarda AutoCAD: plantilla real del
+    estudio, 31-12), y ezdxf las da por apagadas: no dibuja lo que se ve por ellas ni sabe cuál es la de la propia hoja.
+    La de la hoja es la de `id` 1 o, si no hay, la primera (la que AutoCAD crea con la presentación); las demás se
+    encienden por orden, salvo las apagadas a propósito. `status` -1 (encendida pero fuera de la pantalla de AutoCAD)
+    también se imprime."""
+    from ezdxf.lldxf.const import VSF_TURN_VIEWPORT_OFF
+    vps = list(lay.query('VIEWPORT'))
+    if not vps:
+        return
+    hoja = next((vp for vp in vps if vp.dxf.get('id', 0) == 1), vps[0])
+    hoja.dxf.id, hoja.dxf.status = 1, 1
+    orden = 2
+    for vp in vps:
+        if vp is hoja:
+            continue
+        if vp.dxf.get('id', 0) in (0, 1):
+            vp.dxf.id = orden
+        vp.dxf.status = 0 if vp.dxf.get('flags', 0) & VSF_TURN_VIEWPORT_OFF else orden
+        orden += 1
 
 
 def _marcos_de_ventana(lay) -> None:
@@ -209,11 +241,20 @@ def _imprimir_ezdxf(dxf: Path, laminas, carpeta: Path, plumillas) -> list[Path]:
         ancho = d.paper_width - d.left_margin - d.right_margin
         alto = d.paper_height - d.bottom_margin - d.top_margin
         x0, y0 = -d.plot_origin_x_offset / mm, -d.plot_origin_y_offset / mm
+        if d.plot_type == 4:                      # «Ventana»: su esquina al origen, o centrada en lo imprimible
+            # (lo que queda fuera de la ventana pero dentro del papel también sale; AutoCAD lo recorta)
+            wx1, wx2 = sorted((d.plot_window_x1, d.plot_window_x2))
+            wy1, wy2 = sorted((d.plot_window_y1, d.plot_window_y2))
+            if d.plot_layout_flags & 4:
+                x0, y0 = wx1 - (ancho / mm - (wx2 - wx1)) / 2, wy1 - (alto / mm - (wy2 - wy1)) / 2
+            else:
+                x0, y0 = wx1 + x0, wy1 + y0
         caja = BoundingBox2d([(x0, y0), (x0 + ancho / mm, y0 + alto / mm)])
         pagina = layout.Page(d.paper_width, d.paper_height, layout.Units.mm,
                              margins=layout.Margins(top=d.top_margin, right=d.right_margin,
                                                     bottom=d.bottom_margin, left=d.left_margin))
         ajustes = layout.Settings(fit_page=False, scale=mm, crop_at_margins=True, min_stroke_width=0)
+        _activar_ventanas(lay)
         _marcos_de_ventana(lay)
         fondo = pymupdf.PyMuPdfBackend()
         Frontend(_contexto(doc, tabla), fondo, config=cfg).draw_layout(lay)

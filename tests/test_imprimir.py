@@ -180,12 +180,11 @@ def test_avisa_de_lo_que_no_se_aplica(lamina, tmp_path, capsys):
     dxf, conf = lamina
     doc = ezdxf.readfile(dxf)
     d = doc.layouts.get(conf['laminas']['seccion']).dxf_layout.dxf
-    d.plot_type = 4                                                  # «Ventana»
-    d.plot_layout_flags |= 4                                         # «Centrar el trazado»
+    d.plot_type = 1                                                  # «Extensión»
     doc.saveas(dxf)
     imprimir.imprimir(dxf, [conf['laminas']['seccion']], motor='ezdxf', plumillas=_tabla(tmp_path / 't.ctb'))
     err = capsys.readouterr().err
-    assert 'Presentación' in err and 'Centrar' in err
+    assert 'Presentación' in err and 'tipo 1' in err
 
 
 def test_comparar_pdf_mide_el_solape_con_holgura():
@@ -250,3 +249,66 @@ def test_comparar_pdf_no_compara_papeles_distintos():
     from comparar_pdf import solape
     with pytest.raises(ValueError):
         solape(np.zeros((1169, 1654), bool), np.zeros((827, 1169), bool))
+
+
+def _hoja_con_planta(tmp_path, apagar=None):
+    """La plantilla mínima con una raya de 2 m en el modelo, en el centro de lo que ve la ventana de la lámina: a 1/50
+    sale de 40 mm, centrada en (210, 175) mm del papel. Las ventanas, como las guarda AutoCAD en una presentación que
+    no está activa: `id` y `status` 0 (plantilla real del estudio, 31-12)."""
+    conf = crear(tmp_path / 'plantilla.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    doc.modelspace().add_line((-1, 0), (1, 0), dxfattribs={'color': 7})
+    nombre = conf['laminas']['distribucion']
+    for vp in doc.layouts.get(nombre).query('VIEWPORT'):
+        vp.dxf.id, vp.dxf.status = 0, 0
+        if apagar and vp.dxf.width < 40:
+            vp.dxf.flags |= ezdxf.lldxf.const.VSF_TURN_VIEWPORT_OFF
+    dxf = tmp_path / 'hoja.dxf'
+    doc.saveas(dxf)
+    return dxf, nombre
+
+
+def _rayas(trazos, largo):
+    return [t['rect'] for t in trazos if t['rect'].height < 3 and abs(t['rect'].width * MM - largo) < 1]
+
+
+def test_las_ventanas_de_una_lamina_no_activa_se_imprimen(tmp_path):
+    """Sin esto, ezdxf no dibujaba la planta (las daba por apagadas) y pintaba el marco de la propia hoja."""
+    dxf, nombre = _hoja_con_planta(tmp_path)
+    pdf, = imprimir.imprimir(dxf, [nombre], motor='ezdxf', plumillas=_tabla(tmp_path / 't.ctb'))
+    rect, trazos = _trazos(pdf)
+    raya, = _rayas(trazos, 40)
+    assert raya.x0 * MM == pytest.approx(190, abs=0.5) and (rect.height - raya.y0) * MM == pytest.approx(175, abs=0.5)
+    # el marco de la ventana (38 × 22 cm) sí; el de la hoja (46,2 cm de ancho), no
+    assert any(abs(t['rect'].width * MM - 380) < 1 and abs(t['rect'].height * MM - 220) < 1 for t in trazos)
+    assert not any(t['rect'].width * MM > 420 for t in trazos)
+
+
+def test_una_ventana_apagada_a_proposito_no_sale(tmp_path):
+    dxf, nombre = _hoja_con_planta(tmp_path, apagar=True)
+    pdf, = imprimir.imprimir(dxf, [nombre], motor='ezdxf', plumillas=_tabla(tmp_path / 't.ctb'))
+    _, trazos = _trazos(pdf)
+    assert not _rayas(trazos, 40)
+
+
+@pytest.mark.parametrize('centrar, x, y', [(True, 100 + 20, 48.5 + 10), (False, 10 + 20, 5 + 10)])
+def test_area_ventana_centrada_o_desde_su_esquina(tmp_path, centrar, x, y):
+    """«Ventana» de (3, 1) a (25, 21) cm: centrada, sobra papel por los lados (420 - 220) / 2 = 100 mm y
+    (297 - 200) / 2 = 48,5 mm; sin centrar, su esquina va al origen más el desfase (10, 5) mm. La raya, en (5, 2) cm:
+    2 cm a la derecha y 1 cm por encima de la esquina de la ventana."""
+    conf = crear(tmp_path / 'plantilla.dxf')
+    doc = ezdxf.readfile(conf['plantilla'])
+    nombre = conf['laminas']['distribucion']
+    lay = doc.layouts.get(nombre)
+    d = lay.dxf_layout.dxf
+    d.plot_type = 4
+    d.plot_window_x1, d.plot_window_y1, d.plot_window_x2, d.plot_window_y2 = 25, 21, 3, 1   # al revés, a propósito
+    d.plot_origin_x_offset, d.plot_origin_y_offset = 10.0, 5.0
+    d.plot_layout_flags = (d.plot_layout_flags | 4) if centrar else (d.plot_layout_flags & ~4)
+    lay.add_line((5, 2), (15, 2), dxfattribs={'color': 7})
+    dxf = tmp_path / 'hoja.dxf'
+    doc.saveas(dxf)
+    pdf, = imprimir.imprimir(dxf, [nombre], motor='ezdxf', plumillas=_tabla(tmp_path / 't.ctb'))
+    rect, trazos = _trazos(pdf)
+    r = _linea_de_10_cm(trazos)['rect']
+    assert r.x0 * MM == pytest.approx(x, abs=0.5) and (rect.height - r.y0) * MM == pytest.approx(y, abs=0.5)
