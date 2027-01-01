@@ -47,6 +47,8 @@ def por_variante(resumen: dict, carpeta: Path) -> dict:
     """{variante: reparto sumado de todas las casas}, leyendo los paso3*.json de cada casa."""
     total: dict[str, dict] = {}
     for casa, datos in resumen.items():
+        if not isinstance(datos, dict):
+            continue
         for variante in datos.get('variantes', {}):
             f = Path(carpeta) / casa / ('paso3.json' if variante == 'base' else f'paso3_{variante}.json')
             if not f.exists():

@@ -39,6 +39,18 @@ def porcentaje_global(filas: list[dict]) -> float | None:
     return sum(f['dentro_2cm'] * f['con_cara'] for f in filas) / n if n else None
 
 
+def sin_cara(resumen: dict) -> tuple[int, int]:
+    """(paredes sin cara, paredes probadas) de las casas con paso 3; salta las que no traen `paredes_probadas`."""
+    excluidas = probadas = 0
+    for d in resumen.values():
+        p = d.get('paso3') if isinstance(d, dict) else None
+        if not p or p.get('paredes_probadas') is None:
+            continue
+        probadas += p['paredes_probadas']
+        excluidas += max(p['paredes_probadas'] - (p.get('con_cara') or 0), 0)
+    return excluidas, probadas
+
+
 def motivo_mas_repetido(resumen: dict, carpeta: Path | None = None) -> str:
     if carpeta is not None:
         reparto = fallos_paso3.por_variante(resumen, carpeta).get('base', {})
@@ -69,6 +81,9 @@ def ficha(resumen: dict, carpeta: Path | None = None) -> str:
         lineas.append(f'Casa peor parada: {peor["casa"]} ({peor["dentro_2cm"] * 100:.0f} %)')
         lineas.append(f'Casa mejor parada: {mejor["casa"]} ({mejor["dentro_2cm"] * 100:.0f} %)')
         lineas.append(f'Casas medidas: {len(filas)} de {len(resumen)}')
+        excluidas, probadas = sin_cara(resumen)
+        if probadas:
+            lineas.append(f'{excluidas} paredes sin cara excluidas de {probadas} probadas (no entran en el porcentaje)')
     lineas.append('Motivo de fallo más repetido: ' + motivo_mas_repetido(resumen, carpeta))
     return '\n'.join(lineas)
 

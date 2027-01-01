@@ -35,6 +35,19 @@ def test_motivo_por_grupos_de_pared(tmp_path):
     assert '«dentro» (2 de 3' in ficha(RESUMEN, tmp_path)
 
 
+def test_aviso_de_paredes_sin_cara():
+    resumen = {'a': {'paso3': {'paredes_probadas': 12, 'con_cara': 10, 'dentro_2cm': 0.9}},
+               'b': {'paso3': {'paredes_probadas': 30, 'con_cara': 25, 'dentro_2cm': 0.8}},
+               'c': {'paso3': {'con_cara': 5, 'dentro_2cm': 0.9}},  # sin paredes_probadas: no falla
+               'd': 'raro'}
+    assert '7 paredes sin cara excluidas de 42 probadas' in ficha(resumen, None)
+    assert 'sin cara' not in ficha({'a': {'paso3': {'con_cara': 5, 'dentro_2cm': 0.9}}}, None)
+
+
+def test_valores_que_no_son_dict_no_rompen_el_motivo(tmp_path):
+    assert 'sin nubes' in ficha({'x': 'raro', 'y': {'error': 'sin nubes'}}, tmp_path)
+
+
 def test_resumen_vacio():
     t = ficha({}, None)
     assert 'sin casas medidas' in t and 'sin motivos' in t
