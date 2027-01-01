@@ -5,6 +5,7 @@ con cada mejora (`VARIANTES`: sesgo del sensor corregido, caras sin reflejos y l
 
     python banco/todo.py              → las casas que faltan
     python banco/todo.py --una        → solo la siguiente que falte (para soltar el turno pesado entre casas)
+    python banco/todo.py --paso4      → tras el paso 3, el paso 4 (láser simulado) en cada casa ya pasada
     python banco/todo.py --informe    → solo la tabla por casas de cada variante (criterio del 95 % a 2 cm)
 """
 from __future__ import annotations
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arkit   # noqa: E402
 import faro    # noqa: E402
 import paso3   # noqa: E402
+import paso4   # noqa: E402
 import fallos_paso3  # noqa: E402
 from informe_casas import tabla_casas  # noqa: E402
 
@@ -46,6 +48,38 @@ def casa(c: Path):
     return r
 
 
+def pasar_paso4(todo: dict, raiz: Path = RAIZ, probar=None) -> None:
+    """Paso 4 en cada casa ya pasada por el paso 3 (con `variantes`): deja `todo[casa]['paso4']` = {estancia: mm}
+    o `{'error': ...}` si esa casa falla (no para las demás)."""
+    probar = probar or paso4.probar
+    for k, r in sorted(todo.items()):
+        if 'variantes' not in r:
+            continue
+        try:
+            r['paso4'] = {e: round(v, 1) for e, v in probar(raiz / k).items()}
+        except Exception as e:
+            r['paso4'] = {'error': repr(e)}
+
+
+def lineas_paso4(todo: dict) -> str:
+    """Una línea por casa con su resultado del paso 4 (peor error por estancia, mm, frente al listón de 5 mm)."""
+    filas = []
+    for k, r in sorted(todo.items()):
+        p = r.get('paso4')
+        if p is None:
+            continue
+        if 'error' in p:
+            filas.append(f'{k}: paso 4 falló ({p["error"]})')
+            continue
+        peor = max(p.values(), default=None)
+        if peor is None:
+            filas.append(f'{k}: paso 4 sin estancias')
+        else:
+            filas.append(f'{k}: paso 4 peor error {peor:.1f} mm en {len(p)} estancia(s) '
+                         f'({"dentro" if peor <= 5 else "fuera"} de ±5 mm)')
+    return '\n'.join(filas)
+
+
 def informe(todo: dict, carpeta: Path | None = None) -> str:
     """Una tabla por variante, con las casas de peor a mejor; con `carpeta`, al final el reparto de paredes que fallan."""
     partes = []
@@ -60,6 +94,9 @@ def informe(todo: dict, carpeta: Path | None = None) -> str:
         fallos = fallos_paso3.informe(fallos_paso3.por_variante(todo, carpeta))
         if fallos:
             partes.append('## Paredes que fallan (dentro, fuera, grandes, bien)\n' + fallos)
+    p4 = lineas_paso4(todo)
+    if p4:
+        partes.append('## Paso 4 (láser simulado, ±5 mm)\n' + p4)
     return '\n\n'.join(partes)
 
 
@@ -80,3 +117,7 @@ if __name__ == '__main__':
         print(json.dumps(todo[c.name], ensure_ascii=False), flush=True)
         if '--una' in sys.argv:       # una casa por turno pesado: suelta el turno entre casa y casa (30-12)
             break
+    if '--paso4' in sys.argv:
+        pasar_paso4(todo)
+        f.write_text(json.dumps(todo, ensure_ascii=False, indent=1), encoding='utf-8')
+        print(lineas_paso4(todo), flush=True)
